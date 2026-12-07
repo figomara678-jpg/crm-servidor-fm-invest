@@ -1,0 +1,1 @@
+{"description":"Servidor do CRM Consórcio Servopa – Fm Invest: webhook Meta Lead Ads + WhatsApp Business Cloud API","engines":{"node":">=18"},"license":"UNLICENSED","main":"crm_servidor.js","name":"crm-servidor-fm-invest","private":true,"scripts":{"start":"node crm_servidor.js"},"version":"1.0.0"}
