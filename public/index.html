@@ -2739,7 +2739,7 @@ function renderHome() {
   const conv = S.leads.filter(l => (S.msgs[l.id] || []).length).length;
   $('hm-n-leads').textContent = S.leads.length ? ativos + ' leads ativos · ' + S.leads.length + ' no total' : 'Nenhum lead ainda';
   $('hm-n-chat').textContent = conv ? conv + ' conversas' + (naoLidasTotal() ? ' · ' + naoLidasTotal() + ' não lidas' : '') : 'Nenhuma conversa ainda';
-  $('hm-n-prop').textContent = (window.GS ? window.GS.length : 0) + ' grupos disponíveis';
+  $('hm-n-prop').textContent = (typeof GS !== 'undefined' ? GS.length : 0) + ' grupos disponíveis';
   $('hm-data').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
   const src = document.querySelector('.logo-area img');
   if (src && !$('hm-logo').getAttribute('src')) $('hm-logo').src = src.src;
@@ -2764,7 +2764,7 @@ function renderDash() {
   const nl = naoLidasTotal();
   $('ds-conv').textContent = conv + (conv === 1 ? ' conversa' : ' conversas');
   $('ds-conv-det').textContent = nl ? nl + (nl === 1 ? ' não lida' : ' não lidas') : 'Nenhuma não lida';
-  $('ds-grupos').textContent = (window.GS ? window.GS.length : 0);
+  $('ds-grupos').textContent = (typeof GS !== 'undefined' ? GS.length : 0);
   $('ds-data').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
   /* Funil por etapa */
   const by = {}; S.etapas.forEach(e => by[e.id] = []);
