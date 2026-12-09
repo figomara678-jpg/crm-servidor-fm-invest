@@ -21,7 +21,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#EFEFEF;color:var(--pt);
 /* HEADER */
 header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:70px;border-bottom:3px solid var(--vm);position:sticky;top:0;z-index:100;box-shadow:var(--s2)}
 .logo-area{display:flex;align-items:center;gap:14px}
-.logo-area img{height:44px;filter:brightness(0) invert(1)}
+.logo-area img{height:44px;background:#fff;border-radius:8px;padding:5px 10px}
 .logo-div{width:2px;height:36px;background:var(--vm);border-radius:2px}
 .logo-txt{color:var(--prc);font-size:13px;letter-spacing:1.5px;text-transform:uppercase;line-height:1.3}
 .logo-txt strong{display:block;font-size:16px;color:var(--br);font-weight:700;letter-spacing:.5px}
@@ -212,6 +212,8 @@ header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justi
   display:flex;flex-direction:column;align-items:center;padding:10px 0;z-index:300;gap:4px}
 .sb-brand{width:46px;height:46px;border-radius:10px;background:var(--vm);color:#fff;display:flex;align-items:center;
   justify-content:center;font-weight:800;font-size:15px;letter-spacing:-.5px;margin-bottom:14px;cursor:pointer;border:none;font-family:inherit}
+.sb-brand.sb-logo{width:64px;height:38px;background:#fff;padding:5px 6px}
+.sb-brand.sb-logo img{width:100%;height:100%;object-fit:contain;display:block}
 .sb-item{width:64px;padding:9px 0 7px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:4px;
   color:#9E9E9E;font-size:10px;font-weight:700;cursor:pointer;border:none;background:none;position:relative;font-family:inherit;
   letter-spacing:.2px;transition:background .15s,color .15s}
@@ -231,7 +233,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 #view-home.on{display:flex;min-height:100vh;align-items:center;justify-content:center;
   background:linear-gradient(180deg,#fff 0%,#F1F1F1 100%);padding:32px 22px}
 .hm-box{text-align:center;max-width:860px;width:100%}
-.hm-logo{width:min(440px,72vw);height:auto;display:block;margin:0 auto 10px}
+.hm-logo{width:min(300px,72vw);height:auto;display:block;margin:0 auto 10px}
 .hm-line{width:70px;height:4px;background:var(--vm);border-radius:2px;margin:6px auto 16px}
 .hm-tit{font-size:13px;font-weight:800;color:var(--prm);text-transform:uppercase;letter-spacing:2px}
 .hm-sub{font-size:12px;color:var(--prm);margin-top:4px}
@@ -384,12 +386,15 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 
 
 /* ═══════════════ VERSÃO HOSPEDADA: acesso, barra superior, paginação, modelos ═══════════════ */
-#sidebar{display:none!important}
-#app{margin-left:0!important}
+@media(max-width:760px){
+  #sidebar{display:none!important}
+  #app{margin-left:0!important}
+}
 #app[hidden]{display:none}
 /* Tela de acesso */
 #auth-screen{min-height:100vh;background:#faf6f1;display:flex;align-items:center;justify-content:center;padding:24px 16px;font-family:'Segoe UI',Arial,sans-serif}
 .au-box{width:100%;max-width:448px;text-align:center}
+.au-logo{width:210px;max-width:72vw;height:auto;display:block;margin:0 auto 18px;background:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
 .au-lock{width:64px;height:64px;border-radius:16px;background:#111;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 .au-lock svg{width:30px;height:30px;stroke:#C9A84C;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .au-box h1{font-size:28px;font-weight:800;color:#111;letter-spacing:-.3px}
@@ -452,6 +457,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 <!-- ═════════ TELA DE ACESSO (versão hospedada) ═════════ -->
 <div id="auth-screen">
   <div class="au-box">
+    <img class="au-logo" src="/logo-servopa.png" alt="Consórcio Servopa">
     <div class="au-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
     <h1>Consórcio <span>Servopa</span></h1>
     <p class="au-sub">Fm Invest · área protegida</p>
@@ -496,7 +502,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 
 
 <aside id="sidebar">
-  <button class="sb-brand" data-go="home" title="Início">FM</button>
+  <button class="sb-brand sb-logo" data-go="home" title="Início"><img src="/logo-servopa.png" alt="Consórcio Servopa"></button>
   <button class="sb-item on" data-go="home" title="Início">
     <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Início
   </button>
@@ -514,6 +520,9 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
   <button class="sb-item" id="sb-cfg" title="Integrações (WhatsApp e Meta Ads)">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Integrações
   </button>
+  <button class="sb-item" id="sb-sair" title="Sair">
+    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Sair
+  </button>
 </aside>
 
 <div id="app" hidden>
@@ -521,7 +530,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 <!-- ═════════ INÍCIO ═════════ -->
 <section class="view on" id="view-home">
   <div class="hm-box">
-    <img class="hm-logo" id="hm-logo" alt="Consórcio Servopa">
+    <img class="hm-logo" id="hm-logo" src="/logo-servopa.png" alt="Consórcio Servopa">
     <div class="hm-line"></div>
     <div class="hm-tit">Fm Invest · Central de Atendimento</div>
     <div class="hm-sub" id="hm-data"></div>
@@ -542,7 +551,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
         <em id="hm-n-prop">—</em>
       </button>
     </div>
-    <div class="hm-foot">Os leads e conversas ficam salvos neste navegador. Use Integrações › Backup para exportar uma cópia.</div>
+    <div class="hm-foot">Os leads e conversas ficam salvos no servidor. Use Integrações › Backup para exportar uma cópia.</div>
   </div>
 </section>
 
@@ -601,7 +610,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 
 <header>
   <div class="logo-area">
-    <img src="data:image/png;base64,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" alt="Servopa">
+    <img src="/logo-servopa.png" alt="Servopa">
     <div class="logo-div"></div>
     <div class="logo-txt"><strong>Sistema de Propostas</strong>Fm Invest · Atualizado 19/08/2026</div>
   </div>
@@ -3137,6 +3146,7 @@ function bind() {
   $('top-cfg').addEventListener('click', abrirCfg);
   $('bn-cfg').addEventListener('click', abrirCfg);
   $('fm-sair').addEventListener('click', sair);
+  $('sb-sair').addEventListener('click', sair);
   $('md-lista').addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (!b) return; const m = MODELOS[+b.dataset.md]; if (!m) return; $('ch-txt').value = preencherModelo(m.txt); fechar('ov-modelos'); $('ch-txt').focus(); });
   $('lead-novo').onclick = () => abrirLead(null); $('lead-imp').onclick = () => { abrirCfg(); document.querySelector('[data-pane="p-bkp"]').click(); };
   $('lead-sync').onclick = async () => { await sincronizar(false); };
@@ -3224,7 +3234,7 @@ async function entrarApp() {
   S = norm(st || {});
   $('auth-screen').style.display = 'none';
   $('app').hidden = false;
-  const tb = $('fm-topbar'); if (tb) tb.style.display = 'flex';
+  const tb = $('fm-topbar'); if (tb) tb.style.display = (window.innerWidth <= 760) ? 'flex' : 'none';
   const bn = $('fm-bottomnav'); if (bn) bn.style.display = '';
   if (!appPronto) { appPronto = true; bind(); updBadge(); reiniciaTimer(); }
   else updBadge();
@@ -3233,6 +3243,74 @@ async function entrarApp() {
 }
 async function boot() {
   $('auth-submit').addEventListener('click', enviarAuth);
+  ['auth-user', 'auth-pass', 'auth-confirm'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviarAuth(); } }); });
+  try {
+    const r = await fetch('/api/auth/status');
+    const st = await r.json().catch(() => ({}));
+    if (st && st.setup === false) { mostrarSetup(); return; }
+    if (st && st.loggedIn && authToken) { try { await entrarApp(); return; } catch (e) { mostrarLogin(); authErro('Sua sessão expirou. Entre novamente.'); return; } }
+    mostrarLogin();
+  } catch (e) { mostrarSetup(); authErro('Não foi possível falar com o servidor. Verifique se ele está no ar e recarregue a página.'); }
+}
+window.FM = { go, sincronizar, estado: () => S };
+boot();
+})();
+
+</script>
+</body>
+</html>. Depois de criar, este aparelho fica conectado por 30 dias.';
+  $('auth-screen').style.display = 'flex';
+  $('app').hidden = true;
+  const tb = $('fm-topbar'); if (tb) tb.style.display = 'none';
+  const bn = $('fm-bottomnav'); if (bn) bn.style.display = 'none';
+  authErro('');
+}
+async function enviarAuth() {
+  const user = $('auth-user').value.trim();
+  const pass = $('auth-pass').value;
+  const btn = $('auth-submit');
+  if (!user) return authErro('Informe o usuário.');
+  if (!pass) return authErro('Informe a senha.');
+  if (authModo === 'setup') {
+    if (user.length < 3) return authErro('O usuário precisa ter ao menos 3 caracteres.');
+    if (pass.length < 6) return authErro('A senha precisa ter ao menos 6 caracteres.');
+    if ($('auth-confirm').value !== pass) return authErro('A confirmação não é igual à senha.');
+  }
+  btn.disabled = true; btn.textContent = 'Aguarde…'; authErro('');
+  try {
+    const r = await fetch(authModo === 'setup' ? '/api/auth/setup' : '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user, password: pass }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || j.error || j.message || 'Usuário ou senha inválidos.');
+    if (!j.token) throw new Error('O servidor não devolveu uma sessão. Tente novamente.');
+    authToken = j.token;
+    try { localStorage.setItem(TOKEN_KEY, authToken); } catch (e) {}
+    await entrarApp();
+  } catch (e) { authErro(e.message || 'Não foi possível entrar. Tente novamente.'); }
+  finally { btn.disabled = false; btn.textContent = authModo === 'setup' ? 'Criar acesso e entrar' : 'Entrar'; }
+}
+async function sair() {
+  try { await fetch('/api/auth/logout', { method: 'POST', headers: authToken ? { 'Authorization': 'Bearer ' + authToken, 'x-api-key': authToken } : {} }); } catch (e) {}
+  authToken = null;
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  S = norm(null); chatId = null; appPronto = false;
+  $('auth-user').value = ''; $('auth-pass').value = ''; $('auth-confirm').value = '';
+  mostrarLogin();
+}
+async function entrarApp() {
+  const st = await api('/api/state');
+  S = norm(st || {});
+  $('auth-screen').style.display = 'none';
+  $('app').hidden = false;
+  const tb = $('fm-topbar'); if (tb) tb.style.display = (window.innerWidth <= 760) ? 'flex' : 'none';
+  const bn = $('fm-bottomnav'); if (bn) bn.style.display = '';
+  if (!appPronto) { appPronto = true; bind(); updBadge(); reiniciaTimer(); }
+  else updBadge();
+  const ini = (location.hash || '').replace('#', '');
+  go(['leads', 'chat', 'proposta'].indexOf(ini) >= 0 ? ini : 'home');
+}
+async function boot() {
+  $('auth-submit').addEventListener('click', enviarAuth);
+  window.addEventListener('resize', () => { const tb = $('fm-topbar'); if (tb && !$('app').hidden) tb.style.display = (window.innerWidth <= 760) ? 'flex' : 'none'; });
   ['auth-user', 'auth-pass', 'auth-confirm'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviarAuth(); } }); });
   try {
     const r = await fetch('/api/auth/status');
