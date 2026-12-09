@@ -248,6 +248,39 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .hm-foot{margin-top:26px;font-size:11px;color:var(--prm)}
 @media(max-width:900px){.hm-cards{grid-template-columns:1fr}}
 
+/* DASHBOARD */
+#view-dash.on{display:block;padding:28px 22px 90px}
+.ds-wrap{max-width:1060px;margin:0 auto}
+.ds-tit{font-size:20px;font-weight:800;color:var(--pt)}
+.ds-sub{font-size:12px;color:var(--prm);margin:4px 0 20px}
+.ds-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ds-card{background:#fff;border-radius:12px;box-shadow:var(--s1);padding:18px 20px;border-top:4px solid var(--vm)}
+.ds-card .ds-lb{font-size:11px;font-weight:800;color:var(--prm);text-transform:uppercase;letter-spacing:1px}
+.ds-card .ds-big{display:block;font-size:26px;font-weight:800;color:var(--pt);margin:8px 0 2px}
+.ds-card .ds-det{font-size:12px;color:var(--prm)}
+.ds-card.hot{background:var(--vm);border-top-color:var(--vme)}
+.ds-card.hot .ds-lb,.ds-card.hot .ds-big,.ds-card.hot .ds-det{color:#fff}
+.ds-cols{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:16px}
+.ds-panel{background:#fff;border-radius:12px;box-shadow:var(--s1);padding:18px 20px}
+.ds-panel h3{margin:0 0 4px;font-size:15px;color:var(--pt)}
+.ds-ph{font-size:12px;color:var(--prm);margin-bottom:8px}
+.ds-frow{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #EFEFEF;padding:10px 2px;cursor:pointer;font-family:inherit}
+.ds-frow:hover{background:#FAFAFA}
+.ds-fr-top{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.ds-fr-top b{color:var(--pt)}
+.ds-fr-top span{color:var(--prm);white-space:nowrap}
+.ds-bar{height:8px;background:#EFEFEF;border-radius:4px;margin-top:7px;overflow:hidden}
+.ds-bar i{display:block;height:100%;background:var(--vm);border-radius:4px}
+.ds-item{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #EFEFEF;padding:10px 2px;cursor:pointer;font-family:inherit}
+.ds-item:hover{background:#FAFAFA}
+.ds-it-t{display:block;font-size:13px;font-weight:700;color:var(--pt)}
+.ds-it-s{display:block;font-size:12px;color:var(--prm);margin-top:2px}
+.ds-it-s .red{color:var(--vm);font-weight:800}
+.ds-vazio{font-size:13px;color:var(--prm);padding:10px 2px;line-height:1.5}
+.ds-stack{display:grid;gap:16px;align-content:start}
+@media(max-width:900px){.ds-cards{grid-template-columns:1fr 1fr}.ds-cols{grid-template-columns:1fr}}
+@media(max-width:520px){.ds-cards{grid-template-columns:1fr}}
+
 /* BOTÕES / CAMPOS GENÉRICOS DO CRM */
 .fm-btn{border:1.5px solid var(--cb);background:#fff;color:var(--pt);border-radius:7px;padding:8px 14px;font-size:12px;font-weight:700;
   cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
@@ -336,6 +369,11 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .fm-st{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:800}
 .fm-st.off{background:#EEE;color:#777}
 .fm-st.on{background:#C8E6C9;color:#1B5E20}
+.fm-st.warn{background:#FFF3CD;color:#7A5B00}
+.robo-qr{width:180px;height:180px;border:1px solid var(--cb);border-radius:8px;background:#fff;display:block}
+.robo-lista{font-size:12px;color:#444;line-height:1.7}
+.robo-lista div{border-bottom:1px solid #f0f0f0;padding:5px 0}
+.robo-lista small{color:var(--prm)}
 .et-i{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;margin-bottom:6px}
 .et-i .fm-btn{padding:6px 10px}
 
@@ -374,6 +412,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .ch-m.out .ch-b{background:#FBE3E5;border:1px solid #F3C2C7;border-top-right-radius:2px}
 .ch-t{font-size:10px;color:var(--prm);margin-top:3px}
 .ch-t a{color:var(--vm);cursor:pointer;font-weight:700}
+.ch-robo-tag{display:inline-block;background:var(--vm);color:#fff;border-radius:9px;padding:1px 7px;font-size:10px;font-weight:800;margin-right:6px}
 .ch-quick{display:flex;gap:6px;padding:8px 18px 0;flex-wrap:wrap;background:#fff;border-top:1px solid var(--cb)}
 .ch-quick button{border:1px solid var(--cb);background:var(--cf);border-radius:14px;padding:4px 11px;font-size:11px;cursor:pointer;font-family:inherit;color:#444}
 .ch-quick button:hover{border-color:var(--vm);color:var(--vm)}
@@ -476,6 +515,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
   <div class="fm-brand"><span class="fm-brand-mark">FM</span><span class="fm-brand-txt"><strong>Consórcio Servopa</strong>Fm Invest</span></div>
   <nav class="fm-nav" aria-label="Navegação principal">
     <button type="button" data-go="home">Home</button>
+    <button type="button" data-go="dash">Dashboard</button>
     <button type="button" data-go="leads">Leads</button>
     <button type="button" data-go="chat">Chat<span class="sb-badge" id="top-badge-chat" style="display:none"></span></button>
     <button type="button" data-go="proposta">Proposta</button>
@@ -486,6 +526,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 </header>
 <nav id="fm-bottomnav" class="fm-bottomnav" aria-label="Navegação inferior" style="display:none">
   <button type="button" data-go="home">Home</button>
+  <button type="button" data-go="dash">Dashboard</button>
   <button type="button" data-go="leads">Leads</button>
   <button type="button" data-go="chat">Chat<span class="sb-badge" id="bn-badge-chat" style="display:none"></span></button>
   <button type="button" data-go="proposta">Proposta</button>
@@ -497,6 +538,9 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
   <button class="sb-brand sb-logo" data-go="home" title="Início"><img src="/logo-servopa.png" alt="Consórcio Servopa"></button>
   <button class="sb-item on" data-go="home" title="Início">
     <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Início
+  </button>
+  <button class="sb-item" data-go="dash" title="Dashboard">
+    <svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M7 21v-8M12 21V5M17 21v-5"/></svg>Dashboard
   </button>
   <button class="sb-item" data-go="leads" title="Leads">
     <svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>Leads
@@ -544,6 +588,55 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
       </button>
     </div>
     <div class="hm-foot">Os leads e conversas ficam salvos no servidor. Use Integrações › Backup para exportar uma cópia.</div>
+  </div>
+</section>
+
+<!-- ═════════ DASHBOARD ═════════ -->
+<section class="view" id="view-dash">
+  <div class="ds-wrap">
+    <div class="ds-tit">Dashboard</div>
+    <div class="ds-sub" id="ds-data"></div>
+    <div class="ds-cards">
+      <div class="ds-card hot">
+        <div class="ds-lb">Em carteira</div>
+        <span class="ds-big" id="ds-carteira">—</span>
+        <span class="ds-det" id="ds-carteira-det">—</span>
+      </div>
+      <div class="ds-card">
+        <div class="ds-lb">Fechamentos</div>
+        <span class="ds-big" id="ds-fech">—</span>
+        <span class="ds-det" id="ds-fech-det">—</span>
+      </div>
+      <div class="ds-card">
+        <div class="ds-lb">Conversas</div>
+        <span class="ds-big" id="ds-conv">—</span>
+        <span class="ds-det" id="ds-conv-det">—</span>
+      </div>
+      <div class="ds-card">
+        <div class="ds-lb">Grupos Servopa</div>
+        <span class="ds-big" id="ds-grupos">—</span>
+        <span class="ds-det">grupos disponíveis para proposta</span>
+      </div>
+    </div>
+    <div class="ds-cols">
+      <div class="ds-panel">
+        <h3>Funil por etapa</h3>
+        <div class="ds-ph">Clique numa etapa para abrir o funil.</div>
+        <div id="ds-funil"></div>
+      </div>
+      <div class="ds-stack">
+        <div class="ds-panel">
+          <h3>Próximas tarefas</h3>
+          <div class="ds-ph">Clique numa tarefa para abrir o lead.</div>
+          <div id="ds-tarefas"></div>
+        </div>
+        <div class="ds-panel">
+          <h3>Parados há 3+ dias na etapa</h3>
+          <div class="ds-ph">Leads sem movimentação há 3 dias ou mais.</div>
+          <div id="ds-parados"></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -725,6 +818,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
       <div class="fm-tabs">
         <button class="fm-tab on" data-pane="p-meta">Meta Ads</button>
         <button class="fm-tab" data-pane="p-wa">WhatsApp</button>
+        <button class="fm-tab" data-pane="p-robo">Robô</button>
         <button class="fm-tab" data-pane="p-etapas">Etapas</button>
         <button class="fm-tab" data-pane="p-bkp">Backup</button>
         <button class="fm-tab" data-pane="p-seg">Acesso e segurança</button>
@@ -788,6 +882,43 @@ POST /whatsapp/enviar        ← { "telefone": "5541999999999", "text": "…" } 
 GET  /mensagens/pendentes    → { "mensagens": [ { "ext_id", "telefone", "nome", "text", "ts" } ] }
 POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
         <div style="font-size:12px;color:#555;line-height:1.7">O CRM não depende de um fornecedor específico: o servidor pode falar com a API oficial da Meta (como o <code>crm_servidor.js</code>) ou com outro provedor, desde que respeite esses endereços.</div>
+      </div>
+
+      <!-- ROBÔ -->
+      <div class="fm-pane" id="p-robo">
+        <div class="fm-note">O robô de atendimento começa quando o lead vai para a etapa <b>Formulário</b>: ele filtra, envia as mensagens de WhatsApp, faz o follow-up e agenda a reunião. Você assume o atendimento humanizado depois.</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <span class="fm-st off" id="robo-st-wa">WhatsApp desconectado</span>
+          <span class="fm-st off" id="robo-st-robo">Robô pausado</span>
+        </div>
+        <div class="fm-row c2">
+          <div>
+            <div class="fm-sec" style="margin-top:0">Conexão do WhatsApp</div>
+            <div id="robo-qr-box">
+              <img id="robo-qr" class="robo-qr" alt="QR code do WhatsApp">
+              <div id="robo-qr-vazio" style="font-size:12px;color:#555;margin:8px 0;line-height:1.6" hidden>QR indisponível no momento. Clique em “Atualizar QR” para gerar um novo.</div>
+              <div style="font-size:12px;color:#555;margin:8px 0;line-height:1.6">Escaneie o QR com o WhatsApp do número principal para conectar o robô.</div>
+              <button class="fm-btn" id="robo-qr-atualizar">Atualizar QR</button>
+            </div>
+            <div id="robo-conectado-box" hidden>
+              <div style="font-size:13px;line-height:1.7">Conectado no número <b id="robo-numero"></b></div>
+            </div>
+          </div>
+          <div>
+            <div class="fm-sec" style="margin-top:0">Controle</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+              <button class="fm-btn pri" id="robo-ligar">Ligar robô</button>
+              <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="robo-simular"> Modo simulação (não envia de verdade)</label>
+            </div>
+            <div class="fm-note" style="margin-bottom:10px" id="robo-stats">Enviados hoje: — / 20 · Próximo envio: —</div>
+            <div class="fm-sec">Avisos recentes</div>
+            <div class="robo-lista" id="robo-avisos">—</div>
+            <div class="fm-sec">Últimos envios</div>
+            <div class="robo-lista" id="robo-log">—</div>
+          </div>
+        </div>
+        <div class="fm-note warn">Como funciona: o robô só envia entre <b>8h e 20h</b>, no máximo <b>1 mensagem por lead por dia</b> e até <b>20 mensagens por dia</b>. Pode ser pausado a qualquer momento. Atenção: esta é uma automação <b>não oficial</b> do WhatsApp e há risco de bloqueio do número.</div>
+        <div class="fm-note" style="margin-top:0" id="robo-msg" hidden></div>
       </div>
 
       <!-- ETAPAS -->
@@ -2591,12 +2722,13 @@ function updBadge() {
 /* ───────── Navegação ───────── */
 let view = 'home';
 function go(v) {
-  if (['home', 'leads', 'chat', 'proposta'].indexOf(v) < 0) v = 'home';
+  if (['home', 'leads', 'chat', 'proposta', 'dash'].indexOf(v) < 0) v = 'home';
   view = v; document.body.dataset.view = v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + v));
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
   if (v === 'home') renderHome();
+  if (v === 'dash') renderDash();
   if (v === 'leads') renderBoard();
   if (v === 'chat') renderChat();
   if (v === 'proposta' && typeof render === 'function') render();
@@ -2611,6 +2743,57 @@ function renderHome() {
   $('hm-data').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
   const src = document.querySelector('.logo-area img');
   if (src && !$('hm-logo').getAttribute('src')) $('hm-logo').src = src.src;
+}
+
+/* ───────── DASHBOARD ───────── */
+/* Última movimentação do lead: 'movido' (atualizado ao trocar de etapa no
+   frontend) — leads importados via CSV/servidor não têm 'movido', então cai
+   para 'atualizado' (gravado pelo servidor na importação) e por fim 'criado'. */
+const ultMov = l => l.movido || l.atualizado || l.criado;
+function renderDash() {
+  /* Cartões de métricas */
+  const ativos = S.leads.filter(l => ['fechamento', 'geladeira'].indexOf(l.etapa) < 0);
+  const somaAtivos = ativos.reduce((s, l) => s + (Number(l.valor) || 0), 0);
+  $('ds-carteira').textContent = brl0(somaAtivos);
+  $('ds-carteira-det').textContent = ativos.length + ' leads ativos · ' + S.leads.length + ' no total';
+  const fech = S.leads.filter(l => l.etapa === 'fechamento');
+  const somaFech = fech.reduce((s, l) => s + (Number(l.valor) || 0), 0);
+  $('ds-fech').textContent = fech.length + (fech.length === 1 ? ' fechamento' : ' fechamentos');
+  $('ds-fech-det').textContent = brl0(somaFech) + ' em cartas fechadas';
+  const conv = S.leads.filter(l => (S.msgs[l.id] || []).length).length;
+  const nl = naoLidasTotal();
+  $('ds-conv').textContent = conv + (conv === 1 ? ' conversa' : ' conversas');
+  $('ds-conv-det').textContent = nl ? nl + (nl === 1 ? ' não lida' : ' não lidas') : 'Nenhuma não lida';
+  $('ds-grupos').textContent = (window.GS ? window.GS.length : 0);
+  $('ds-data').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+  /* Funil por etapa */
+  const by = {}; S.etapas.forEach(e => by[e.id] = []);
+  S.leads.forEach(l => (by[l.etapa] || by[S.etapas[0].id]).push(l));
+  const max = Math.max.apply(null, S.etapas.map(e => by[e.id].length).concat([1]));
+  $('ds-funil').innerHTML = S.etapas.map(e => {
+    const arr = by[e.id];
+    const tot = arr.reduce((s, l) => s + (Number(l.valor) || 0), 0);
+    const pct = Math.round(arr.length / max * 100);
+    return '<button type="button" class="ds-frow" onclick="go(\'leads\')">' +
+      '<span class="ds-fr-top"><b>' + esc(e.nome) + '</b><span>' + arr.length + ' lead' + (arr.length === 1 ? '' : 's') + ' · ' + brl0(tot) + '</span></span>' +
+      '<span class="ds-bar"><i style="width:' + pct + '%"></i></span></button>';
+  }).join('');
+  /* Próximas tarefas: pendentes de todos os leads, por data (sem data por último) */
+  const tarefas = [];
+  S.leads.forEach(l => (l.tarefas || []).forEach(t => { if (!t.feita) tarefas.push({ l, t }); }));
+  tarefas.sort((a, b) => (a.t.data || '9999') < (b.t.data || '9999') ? -1 : (a.t.data || '9999') > (b.t.data || '9999') ? 1 : 0);
+  $('ds-tarefas').innerHTML = tarefas.length ? tarefas.map(x =>
+    '<button type="button" class="ds-item" onclick="abrirLead(\'' + esc(x.l.id) + '\')">' +
+    '<span class="ds-it-t">' + esc(x.t.txt) + '</span>' +
+    '<span class="ds-it-s">' + esc(x.l.nome || 'Sem nome') + (x.t.data ? ' · ' + fdata(x.t.data + 'T12:00') : '') + '</span></button>'
+  ).join('') : '<div class="ds-vazio">Nenhuma tarefa pendente. Abra um lead para criar a próxima ação.</div>';
+  /* Parados há 3+ dias na etapa, maior tempo parado primeiro */
+  const parados = S.leads.map(l => ({ l, d: dias(ultMov(l)) })).filter(x => x.d >= 3).sort((a, b) => b.d - a.d);
+  $('ds-parados').innerHTML = parados.length ? parados.map(x =>
+    '<button type="button" class="ds-item" onclick="abrirLead(\'' + esc(x.l.id) + '\')">' +
+    '<span class="ds-it-t">' + esc(x.l.nome || 'Sem nome') + '</span>' +
+    '<span class="ds-it-s">' + esc((etapa(x.l.etapa) || {}).nome || x.l.etapa || '—') + ' · <span class="red">' + x.d + 'd parado</span></span></button>'
+  ).join('') : '<div class="ds-vazio">Nenhum lead parado há 3 dias ou mais.</div>';
 }
 
 /* ───────── FUNIL (Kanban) ───────── */
@@ -2784,7 +2967,7 @@ function renderChatList() {
   $('ch-items').innerHTML = arr.slice(0, 200).map(l => {
     const m = ultimaMsg(l.id);
     return '<div class="ch-it' + (l.id === chatId ? ' on' : '') + '" data-lead="' + l.id + '"><div class="ch-av">' + esc((l.nome || '?').trim().charAt(0).toUpperCase()) + '</div>' +
-      '<div class="ch-info"><b>' + esc(l.nome || 'Sem nome') + '</b><small>' + (m ? (m.dir === 'out' ? 'Você: ' : '') + esc(m.text) : esc(l.telefone || 'Sem conversa')) + '</small></div>' +
+      '<div class="ch-info"><b>' + esc(l.nome || 'Sem nome') + '</b><small>' + (m ? (m.de === 'robo' ? 'Robô: ' : m.dir === 'out' ? 'Você: ' : '') + esc(m.text) : esc(l.telefone || 'Sem conversa')) + '</small></div>' +
       '<div class="ch-meta">' + (m ? horaLista(m.ts) : '') + (l.naoLidas ? '<br><span class="ch-un">' + l.naoLidas + '</span>' : '') + '</div></div>';
   }).join('') || '<div class="ch-vazio" style="padding:30px 16px"><b>' + (q ? 'Nenhum lead encontrado' : 'Nenhuma conversa ainda') + '</b>' +
     (q ? '' : 'Busque um lead acima para iniciar, ou conecte o WhatsApp em Integrações.') + '</div>';
@@ -2810,9 +2993,10 @@ function renderThread() {
   const msgs = msgsDe(l.id);
   $('ch-msgs').innerHTML = msgs.length ? msgs.map(m => {
     let st = '';
-    if (m.dir === 'out') st = m.status === 'wame' ? ' · ↗ aberta no WhatsApp' : m.status === 'enviada' ? ' · ✓ enviada' : m.status === 'erro' ? ' · ⚠ falhou' + (m.erro ? ' (' + esc(m.erro) + ')' : '') + (waOn() ? ' <a data-retry="' + m.id + '">reenviar</a>' : '')
+    const isRobo = m.de === 'robo';
+    if (!isRobo && m.dir === 'out') st = m.status === 'wame' ? ' · ↗ aberta no WhatsApp' : m.status === 'enviada' ? ' · ✓ enviada' : m.status === 'erro' ? ' · ⚠ falhou' + (m.erro ? ' (' + esc(m.erro) + ')' : '') + (waOn() ? ' <a data-retry="' + m.id + '">reenviar</a>' : '')
       : ' · ⏳ não enviada' + (waOn() ? ' <a data-retry="' + m.id + '">enviar</a>' : '');
-    return '<div class="ch-m ' + m.dir + '"><div class="ch-b">' + esc(m.text).replace(/\n/g, '<br>') + '</div><div class="ch-t">' + fdata(m.ts) + ' ' + fhora(m.ts) + st + '</div></div>';
+    return '<div class="ch-m ' + (isRobo ? 'out' : m.dir) + '"><div class="ch-b">' + (isRobo ? '<span class="ch-robo-tag">Robô</span>' : '') + esc(m.text).replace(/\n/g, '<br>') + '</div><div class="ch-t">' + fdata(m.ts) + ' ' + fhora(m.ts) + st + '</div></div>';
   }).join('') : '<div class="ch-vazio"><b>Sem mensagens ainda</b>Escreva abaixo para começar a conversa.</div>';
   const box = $('ch-msgs'); box.scrollTop = box.scrollHeight;
 }
@@ -2957,6 +3141,7 @@ function abrirCfg() {
   setSt('cf-status', false, c.backend ? 'Não testado' : 'Servidor não configurado'); setSt('wa-status', false, 'Desconectado'); cfgMsg('');
   draftEtapas = JSON.parse(JSON.stringify(S.etapas)); renderEtapas();
   $('ov-cfg').style.display = 'flex';
+  roboCarregar(); roboIniciarTimer();
 }
 function lerCfg() {
   S.config.backend = ''; S.config.apiKey = '';
@@ -2973,11 +3158,12 @@ function renderEtapas() {
   }).join('');
 }
 function bindCfg() {
-  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => fechar(b.dataset.close)));
-  document.querySelectorAll('.fm-ov').forEach(o => o.addEventListener('mousedown', e => { if (e.target === o) fechar(o.id); }));
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { if (b.dataset.close === 'ov-cfg') roboPararTimer(); fechar(b.dataset.close); }));
+  document.querySelectorAll('.fm-ov').forEach(o => o.addEventListener('mousedown', e => { if (e.target === o) { if (o.id === 'ov-cfg') roboPararTimer(); fechar(o.id); } }));
   document.querySelectorAll('.fm-tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.fm-tab').forEach(x => x.classList.toggle('on', x === t));
     document.querySelectorAll('.fm-pane').forEach(p => p.classList.toggle('on', p.id === t.dataset.pane));
+    if (t.dataset.pane === 'p-robo') roboCarregar();
   }));
   $('cf-save').onclick = () => { lerCfg(); save(); reiniciaTimer(); cfgMsg('Configuração salva.', 'ok'); };
   $('cf-test').onclick = async () => {
@@ -3065,6 +3251,87 @@ function bindCfg() {
   };
   $('bk-ex').onclick = () => { const n = S.leads.filter(l => l.exemplo).length; S.leads.filter(l => l.exemplo).forEach(l => delete S.msgs[l.id]); S.leads = S.leads.filter(l => !l.exemplo); save(); renderBoard(); toast(n + ' exemplo(s) removido(s).'); };
   $('bk-all').onclick = async () => { if (!confirm('Apagar TODOS os leads e conversas do servidor? Isso não pode ser desfeito (exporte um backup antes).')) return; try { await api('/api/state', { method: 'PUT', body: JSON.stringify({ etapas: S.etapas, leads: [], msgs: {}, seq: S.seq, config: S.config }) }); S.leads = []; S.msgs = {}; chatId = null; renderBoard(); renderHome(); renderChat(); toast('CRM zerado.'); } catch (e) { toast('Não foi possível apagar: ' + e.message); } };
+  bindRobo();
+}
+
+/* ───────── Robô de atendimento (WhatsApp) ───────── */
+let roboTimer = null;
+let roboEstado = { ativo: false, simular: false, conectado: false, numero: '' };
+let roboSemServidor = false;
+function roboMsg(txt, tipo) { const m = $('robo-msg'); if (!txt) { m.hidden = true; return; } m.hidden = false; m.className = 'fm-note ' + (tipo || ''); m.textContent = txt; }
+function roboPararTimer() { if (roboTimer) { clearInterval(roboTimer); roboTimer = null; } }
+function roboIniciarTimer() { roboPararTimer(); roboTimer = setInterval(() => { if ($('ov-cfg') && $('ov-cfg').style.display !== 'none') roboCarregar(); }, 30000); }
+async function roboCarregarQR() {
+  try {
+    const r = await api('/api/robo/qr');
+    const img = $('robo-qr'), vazio = $('robo-qr-vazio');
+    if (r.conectado) { $('robo-qr-box').hidden = true; $('robo-conectado-box').hidden = false; $('robo-numero').textContent = r.numero || ''; }
+    else {
+      $('robo-qr-box').hidden = false; $('robo-conectado-box').hidden = true;
+      if (r.qr) { img.src = r.qr; img.style.display = ''; vazio.hidden = true; }
+      else { img.style.display = 'none'; vazio.hidden = false; }
+    }
+  } catch (e) { /* QR indisponível; o status já mostra o aviso. */ }
+}
+async function roboCarregarLog() {
+  try {
+    const r = await api('/api/robo/log');
+    const log = r.log || [];
+    $('robo-log').innerHTML = log.length ? log.slice(-10).reverse().map(x =>
+      '<div><small>' + fdata(x.ts) + ' ' + fhora(x.ts) + '</small> · <b>' + esc(x.nome || 'Lead') + '</b> · ' + esc(x.acao || '') + ' · ' + esc(x.resultado || '') + '</div>').join('')
+      : 'Nenhum envio registrado ainda.';
+  } catch (e) { $('robo-log').textContent = 'Não foi possível carregar os envios.'; }
+}
+async function roboCarregar() {
+  if (!$('p-robo')) return;
+  try {
+    const r = await api('/api/robo/status');
+    roboSemServidor = false; roboMsg('');
+    const rb = r.robo || {};
+    roboEstado.ativo = !!rb.ativo; roboEstado.simular = !!rb.simular; roboEstado.conectado = !!rb.conectado; roboEstado.numero = rb.numero || '';
+    setSt('robo-st-wa', rb.conectado, rb.conectado ? 'WhatsApp conectado' + (rb.numero ? ' (' + rb.numero + ')' : '') : 'WhatsApp desconectado');
+    const st = $('robo-st-robo');
+    if (rb.simular) { st.className = 'fm-st warn'; st.textContent = 'Modo simulação'; }
+    else if (rb.ativo) setSt('robo-st-robo', true, 'Robô ligado');
+    else setSt('robo-st-robo', false, 'Robô pausado');
+    $('robo-ligar').textContent = rb.ativo ? 'Pausar robô' : 'Ligar robô';
+    $('robo-simular').checked = !!rb.simular;
+    $('robo-stats').textContent = 'Enviados hoje: ' + (rb.enviadosHoje != null ? rb.enviadosHoje : '—') + ' / ' + (rb.limiteDiario || 20) +
+      ' · Próximo envio: ' + (rb.proximoEnvioISO ? fdata(rb.proximoEnvioISO) + ' ' + fhora(rb.proximoEnvioISO) : '—') +
+      ' · Leads ativos: ' + (rb.leadsAtivos != null ? rb.leadsAtivos : '—');
+    const av = r.avisos || [];
+    $('robo-avisos').innerHTML = av.length ? av.map(a =>
+      '<div><small>' + fdata(a.ts) + ' ' + fhora(a.ts) + '</small> · <b>' + esc(a.tipo || 'aviso') + '</b> · ' + esc(a.texto || '') + '</div>').join('')
+      : 'Nenhum aviso.';
+    roboCarregarQR(); roboCarregarLog();
+  } catch (e) {
+    setSt('robo-st-wa', false, 'WhatsApp desconectado');
+    setSt('robo-st-robo', false, 'Robô pausado');
+    $('robo-ligar').textContent = 'Ligar robô';
+    $('robo-stats').textContent = 'Enviados hoje: — / 20 · Próximo envio: —';
+    if (!roboSemServidor) { roboSemServidor = true; roboMsg('Robô ainda não configurado no servidor. As funções do robô aparecem aqui quando o servidor do robô estiver ativo.', 'warn'); }
+  }
+}
+function bindRobo() {
+  $('robo-ligar').onclick = async () => {
+    const btn = $('robo-ligar'); btn.disabled = true;
+    try {
+      await api(roboEstado.ativo ? '/api/robo/pausar' : '/api/robo/ligar', { method: 'POST', body: '{}' });
+      toast(roboEstado.ativo ? 'Robô pausado.' : 'Robô ligado.');
+      await roboCarregar();
+    } catch (e) { toast('Falha: ' + e.message); }
+    btn.disabled = false;
+  };
+  $('robo-simular').onchange = async () => {
+    const on = $('robo-simular').checked;
+    try {
+      const r = await api('/api/robo/config', { method: 'POST', body: JSON.stringify({ simular: on }) });
+      roboEstado.simular = !!r.simular;
+      toast(r.simular ? 'Modo simulação ligado: o robô não envia de verdade.' : 'Modo simulação desligado.');
+      await roboCarregar();
+    } catch (e) { $('robo-simular').checked = roboEstado.simular; toast('Falha: ' + e.message); }
+  };
+  $('robo-qr-atualizar').onclick = () => roboCarregarQR();
 }
 function parseCSV(text) {
   text = text.replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '';
@@ -3229,7 +3496,7 @@ async function entrarApp() {
   if (!appPronto) { appPronto = true; bind(); updBadge(); reiniciaTimer(); }
   else updBadge();
   const ini = (location.hash || '').replace('#', '');
-  go(['leads', 'chat', 'proposta'].indexOf(ini) >= 0 ? ini : 'home');
+  go(['leads', 'chat', 'proposta', 'dash'].indexOf(ini) >= 0 ? ini : 'home');
 }
 async function boot() {
   $('auth-submit').addEventListener('click', enviarAuth);
