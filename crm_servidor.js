@@ -36,6 +36,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { criarRobo } = require('./robo');
 
 const PORT = Number(process.env.PORT || 3000);
 const CRM_API_KEY = process.env.CRM_API_KEY || '';
@@ -111,6 +112,11 @@ try {
     if (s.config && typeof s.config === 'object') state.config = { ...defaultState().config, ...s.config };
   }
 } catch { state = defaultState(); }
+
+// ---------- Robô de atendimento por WhatsApp (robo.js) ----------
+// Nasce DESLIGADO e em SIMULAÇÃO; nada é enviado de verdade até o Fernando
+// ligar o robô e desligar a simulação. Estado em DATA_DIR/robo.json.
+const robo = criarRobo({ dataDir: DATA_DIR, getState: () => state, persistState });
 
 // ---------- Acesso (auth.json) ----------
 let auth = { user: null, password: null, sessions: [] };
@@ -538,6 +544,8 @@ const server = http.createServer(async (req, res) => {
     if (b.seq !== undefined && typeof b.seq !== 'number') return send(res, 400, { ok: false, erro: 'seq deve ser um número' });
     if (b.config !== undefined && (typeof b.config !== 'object' || b.config === null || Array.isArray(b.config))) return send(res, 400, { ok: false, erro: 'config deve ser um objeto' });
     if (b.etapas !== undefined) state.etapas = b.etapas;
+    // Gancho do robô: detecta transição de etapa (antiga x nova) antes de trocar os leads.
+    const etapasAntigas = new Map((state.leads || []).map((l) => [l.id, l.etapa]));
     if (b.leads !== undefined) state.leads = b.leads;
     if (b.msgs !== undefined) state.msgs = b.msgs;
     if (b.seq !== undefined) state.seq = b.seq;
@@ -546,6 +554,11 @@ const server = http.createServer(async (req, res) => {
       state.config = { ...state.config, ...cfg };
     }
     persistState();
+    // Agenda o passo 0 do robô para leads que entraram numa etapa de envio.
+    for (const lead of (state.leads || [])) {
+      if (etapasAntigas.has(lead.id)) robo.aoMudarEtapa(lead, etapasAntigas.get(lead.id));
+    }
+    robo.saveRobo();
     return send(res, 200, { ok: true });
   }
 
@@ -621,6 +634,44 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ok: true, leads: r.leads });
   }
 
+  // --- Robô de atendimento por WhatsApp (exige sessão) ---
+  if (p === '/api/robo/status' && req.method === 'GET') {
+    if (!requireSession(req, res)) return;
+    return send(res, 200, robo.status());
+  }
+  if (p === '/api/robo/qr' && req.method === 'GET') {
+    if (!requireSession(req, res)) return;
+    return send(res, 200, { ok: true, qr: robo.wa.qr || null, conectado: robo.wa.conectado, numero: robo.wa.numero || '' });
+  }
+  if (p === '/api/robo/ligar' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    // Liga o robô; NÃO dispara envios imediatos: só passa a processar ações
+    // vencidas no tick (a cada 60s), com todas as proteções.
+    return send(res, 200, robo.ligar());
+  }
+  if (p === '/api/robo/pausar' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    return send(res, 200, robo.pausar());
+  }
+  if (p === '/api/robo/config' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    if (typeof b.simular !== 'boolean') return send(res, 400, { ok: false, erro: 'simular deve ser true ou false' });
+    return send(res, 200, robo.setSimular(b.simular));
+  }
+  if (p === '/api/robo/teste' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    if (!b.leadId) return send(res, 400, { ok: false, erro: 'leadId é obrigatório' });
+    const r = robo.simularPasso(String(b.leadId));
+    if (!r.ok) return send(res, 404, r);
+    return send(res, 200, r);
+  }
+  if (p === '/api/robo/log' && req.method === 'GET') {
+    if (!requireSession(req, res)) return;
+    return send(res, 200, { ok: true, log: (robo.robo.log || []).slice(-50) });
+  }
+
   // --- Contrato do CRM (x-api-key OU sessão) ---
   if (p === '/leads/pendentes' && req.method === 'GET') {
     if (!checkApiKey(req, res)) return;
@@ -676,4 +727,6 @@ server.listen(PORT, () => {
   console.log(`crm_servidor rodando na porta ${PORT}`);
   console.log(`DATA_DIR: ${DATA_DIR}`);
   console.log(`Meta configurado: ${Boolean(META_PAGE_ACCESS_TOKEN)} | WhatsApp configurado: ${Boolean(WHATSAPP_TOKEN && WHATSAPP_PHONE_NUMBER_ID)}`);
+  console.log(`Robô: ativo=${robo.robo.ativo} simular=${robo.robo.simular} intervalos=${robo.robo.intervalos.length}`);
+  robo.iniciar(); // tick a cada 60s + tentativa de sessão WhatsApp Web (QR)
 });

@@ -1,0 +1,794 @@
+// robo.js — Cérebro do robô de atendimento por WhatsApp (CRM Servopa – Fm Invest).
+//
+// O robô nasce DESLIGADO (ativo=false) e em SIMULAÇÃO (simular=true): nada é
+// enviado de verdade até o Fernando ligar o robô E desligar a simulação.
+// Envio real só acontece com simular=false E ativo=true E WhatsApp conectado.
+//
+// Estado em DATA_DIR/robo.json (leitura/escrita atômica, tmp + rename):
+//   { ativo, simular, intervalos[500], indice, enviadosHoje:{data,total},
+//     leads:{ [leadId]: { passo, tentativas, proximoEnvioISO, ultimoEnvioISO,
+//       optOut, pausado, filtro:{valor,objetivo,parcela}, entrouEtapaISO,
+//       variantesUsadas:{ [etapa]: [chave,...] }, aguardandoReuniao,
+//       perguntouReuniaoDeNovo } },
+//     log:[{ts,leadId,nome,acao,texto,resultado}],
+//     avisos:[{ts,tipo,leadId,texto}],
+//     variantesUsadasGlobal:{ [etapa]: { chave: { leadId, ts, data } } } }
+//
+// O registro global de variantes (variantesUsadasGlobal) é a regra do Fernando
+// para não repetir mensagem ENTRE leads diferentes: cada variante enviada é
+// registrada com data/hora e lead, e a escolha prefere variantes nunca usadas
+// por ninguém (ver robo-mensagens.js: escolherVariante).
+//
+// Fuso: America/Sao_Paulo. O Brasil não tem horário de verão desde 2019, então
+// o deslocamento é fixo em UTC-3; a janela de envio é 8h-20h nesse fuso.
+
+const fs = require('fs');
+const path = require('path');
+const { gerarIntervalos, proximoIntervalo, validarIntervalos, QUANTIDADE } = require('./robo-intervalos');
+const msgs = require('./robo-mensagens');
+
+const LIMITE_DIARIO = 20;
+const JANELA_INICIO_H = 8;
+const JANELA_FIM_H = 20; // envia até 19:59
+const TZ_OFFSET_MIN = -180; // America/Sao_Paulo = UTC-3
+
+// Baileys e qrcode são opcionais em tempo de carga: sem eles o servidor sobe
+// normalmente, só a sessão WhatsApp Web fica indisponível.
+let Baileys = null;
+let QRCodeLib = null;
+try { Baileys = require('@whiskeysockets/baileys'); } catch (e) { console.error('[robo] Baileys não carregado:', e.message); }
+try { QRCodeLib = require('qrcode'); } catch (e) { console.error('[robo] qrcode não carregado:', e.message); }
+
+// ---------- Tempo em America/Sao_Paulo (UTC-3 fixo) ----------
+function agoraSP(agora) {
+  const d = agora ? new Date(agora) : new Date();
+  return new Date(d.getTime() + TZ_OFFSET_MIN * 60 * 1000);
+}
+function dataSP(agora) {
+  const sp = agoraSP(agora);
+  return sp.toISOString().slice(0, 10); // YYYY-MM-DD
+}
+function horaSP(agora) {
+  return agoraSP(agora).getUTCHours();
+}
+function dentroJanela(agora) {
+  const h = horaSP(agora);
+  return h >= JANELA_INICIO_H && h < JANELA_FIM_H;
+}
+
+// ---------- Cadência por etapa (offsets em dias após entrar na etapa) ----------
+// Sem resposta, ao esgotar as tentativas o lead avança sozinho de etapa.
+const CADENCIA = {
+  form: [0, 1, 3],
+  insta: [0, 1, 3, 5],
+  whats5: [0, 1, 2, 4, 7],
+  whats2: [10, 14],
+  reaq: [15],
+  reaq2: [30],
+  ultima: [7],
+  proposta: [2],
+  digital: [1],
+  geladeira: [30], // nutrição mensal; repete enquanto estiver na Geladeira
+};
+const PROXIMA_ETAPA = {
+  form: 'insta', insta: 'whats5', whats5: 'whats2', whats2: 'reaq',
+  reaq: 'reaq2', reaq2: 'ultima', ultima: 'geladeira',
+  proposta: 'proposta', digital: 'digital', geladeira: 'geladeira',
+};
+const ETAPAS_SEM_TELEFONE_AVISO = ['form', 'insta', 'whats5', 'whats2', 'reaq', 'reaq2', 'ultima'];
+
+// ---------- Opt-out ----------
+const OPT_OUT_TERMOS = [
+  'não quero', 'nao quero', 'não me chama', 'nao me chama', 'não me chame', 'nao me chame',
+  'para', 'pare', 'remova', 'remover', 'sair', 'cancelar', 'chega', 'me exclui',
+  'me exclua', 'descadastrar', 'não me procure', 'nao me procure', 'não quero mais', 'nao quero mais',
+];
+function normalizarTexto(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function isOptOut(texto) {
+  const t = ' ' + normalizarTexto(texto).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return OPT_OUT_TERMOS.some((termo) => t.includes(' ' + normalizarTexto(termo) + ' '));
+}
+
+// ---------- Parsing do filtro e da reunião ----------
+function parseValor(texto) {
+  // Candidatos a valor do crédito: "300 mil", "R$ 300.000", "1 milhão".
+  // Ignora valores que aparecem logo após "parcela" (esses são da parcela,
+  // não do crédito) e fica com o MAIOR candidato restante: o crédito é
+  // quase sempre maior que a parcela mensal.
+  const t = String(texto || '').toLowerCase();
+  const candidatos = [];
+  const reMil = /(\d[\d.,]*)\s*(mil|milh(?:ão|oes)?|mi|k)\b/g;
+  let m;
+  while ((m = reMil.exec(t)) !== null) {
+    let v = Number(m[1].replace(/\./g, '').replace(',', '.'));
+    if (m[2].startsWith('mil')) v *= 1000;
+    else if (m[2] === 'k') v *= 1000;
+    else v *= 1000000;
+    if (v > 0) candidatos.push({ v, i: m.index });
+  }
+  const reReal = /r\$\s*([\d.]+)/g;
+  while ((m = reReal.exec(t)) !== null) {
+    const v = Number(m[1].replace(/\./g, ''));
+    if (v > 0) candidatos.push({ v, i: m.index });
+  }
+  if (!candidatos.length) return null;
+  const foraParcela = candidatos.filter((c) => !/parcela/.test(t.slice(Math.max(0, c.i - 25), c.i)));
+  const lista = foraParcela.length ? foraParcela : candidatos;
+  return Math.max(...lista.map((c) => c.v));
+}
+function parseObjetivo(texto) {
+  const t = normalizarTexto(texto);
+  if (/\binvest/.test(t)) return 'investir';
+  if (/\bcarro\b|\bauto/.test(t)) return 'carro'; // antes de "comprar": "comprar um carro" é carro
+  if (/\bcomprar\b|\bcompra\b/.test(t)) return 'comprar';
+  if (/\bconstru/.test(t)) return 'construir';
+  if (/\breform/.test(t)) return 'reformar';
+  if (/\bmorar\b|\bcasa propria\b|\bminha casa\b/.test(t)) return 'comprar';
+  if (/\baluguel\b|\brenda\b/.test(t)) return 'investir';
+  return null;
+}
+function parseParcela(texto) {
+  const t = String(texto || '').toLowerCase();
+  let m = t.match(/(?:parcela|pagar|mensal|por mes)\D{0,20}?r\$\s*([\d.]+)/);
+  if (m) { const v = Number(m[1].replace(/\./g, '')); if (v > 0) return v; }
+  m = t.match(/r\$\s*([\d.]+)\s*(?:por mes|mensal|de parcela)/);
+  if (m) { const v = Number(m[1].replace(/\./g, '')); if (v > 0) return v; }
+  m = t.match(/(\d+)\s*mil por mes/);
+  if (m) return Number(m[1]) * 1000;
+  return null;
+}
+function parseFiltro(texto, filtroAtual) {
+  const f = { ...(filtroAtual || {}) };
+  const valor = parseValor(texto);
+  if (valor && !f.valor) f.valor = valor;
+  const objetivo = parseObjetivo(texto);
+  if (objetivo && !f.objetivo) f.objetivo = objetivo;
+  const parcela = parseParcela(texto);
+  if (parcela && !f.parcela) f.parcela = parcela;
+  return f;
+}
+function filtroCompleto(f) {
+  return Boolean(f && f.objetivo && f.valor && f.parcela);
+}
+const DIAS_SEMANA = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
+function parseReuniao(texto, agora) {
+  const t = normalizarTexto(texto);
+  const horaM = t.match(/(\d{1,2})\s*(?:h|:)\s*(\d{2})?/);
+  if (!horaM) return null;
+  const hora = Number(horaM[1]);
+  const minuto = horaM[2] ? Number(horaM[2]) : 0;
+  if (hora < 0 || hora > 23 || minuto < 0 || minuto > 59) return null;
+  const sp = agoraSP(agora);
+  const hojeISO = sp.toISOString().slice(0, 10);
+  let diaISO = hojeISO;
+  let rotulo = 'hoje';
+  if (/amanha/.test(t)) {
+    const d = new Date(sp.getTime() + 24 * 3600 * 1000);
+    diaISO = d.toISOString().slice(0, 10);
+    rotulo = 'amanhã';
+  } else {
+    const dm = t.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+    if (dm) {
+      const ano = dm[3] ? (Number(dm[3]) < 100 ? 2000 + Number(dm[3]) : Number(dm[3])) : sp.getUTCFullYear();
+      diaISO = `${ano}-${String(dm[2]).padStart(2, '0')}-${String(dm[1]).padStart(2, '0')}`;
+      rotulo = `${dm[1]}/${dm[2]}`;
+    } else {
+      for (const [nome, dow] of Object.entries(DIAS_SEMANA)) {
+        if (t.includes(nome)) {
+          let delta = (dow - sp.getUTCDay() + 7) % 7;
+          if (delta === 0 && (hora < sp.getUTCHours() || (hora === sp.getUTCHours() && minuto <= sp.getUTCMinutes()))) delta = 7;
+          const d = new Date(sp.getTime() + delta * 24 * 3600 * 1000);
+          diaISO = d.toISOString().slice(0, 10);
+          rotulo = nome + '-feira';
+          if (nome === 'domingo' || nome === 'sabado') rotulo = nome;
+          break;
+        }
+      }
+    }
+  }
+  const [y, mo, dd] = diaISO.split('-').map(Number);
+  const nomeDia = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(Date.UTC(y, mo - 1, dd)).getUTCDay()];
+  return {
+    diaISO, horaTexto: `${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}`,
+    diaTexto: `${nomeDia}, ${dd}/${String(mo).padStart(2, '0')}`,
+    rotulo,
+    iso: `${diaISO}T${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}:00-03:00`,
+  };
+}
+
+// ---------- Telefone ----------
+function somenteDigitos(s) { return String(s || '').replace(/\D/g, ''); }
+function telefoneParaJid(telefone) {
+  let d = somenteDigitos(telefone);
+  if (d.length === 11) d = '55' + d; // DDD + número sem código do país
+  if (d.length === 10) d = '55' + d.slice(0, 2) + '9' + d.slice(2); // fixo antigo -> celular
+  return d + '@s.whatsapp.net';
+}
+function telefonesIguais(a, b) {
+  const da = somenteDigitos(a);
+  const db = somenteDigitos(b);
+  if (!da || !db) return false;
+  if (da === db) return true;
+  // Compara pelos últimos 11 dígitos (DDD + número), tolerando 55 e o 9 extra.
+  return da.slice(-11) === db.slice(-11);
+}
+
+// ---------- Estado robo.json ----------
+function atomicWrite(file, obj) {
+  const tmp = file + '.tmp-' + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
+  fs.renameSync(tmp, file);
+}
+function roboPadrao() {
+  return {
+    ativo: false,
+    simular: true,
+    intervalos: gerarIntervalos(),
+    indice: 0,
+    enviadosHoje: { data: dataSP(), total: 0 },
+    leads: {},
+    log: [],
+    avisos: [],
+    variantesUsadasGlobal: {},
+  };
+}
+
+function criarRobo(opcoes) {
+  const dataDir = opcoes.dataDir;
+  const getState = opcoes.getState; // () => state (leads, msgs)
+  const persistState = opcoes.persistState; // () => void
+  const ROBO_FILE = path.join(dataDir, 'robo.json');
+  const WA_AUTH_DIR = path.join(dataDir, 'wa-auth');
+  fs.mkdirSync(dataDir, { recursive: true });
+
+  let robo = roboPadrao();
+  try {
+    if (fs.existsSync(ROBO_FILE)) {
+      const salvo = JSON.parse(fs.readFileSync(ROBO_FILE, 'utf8'));
+      robo = { ...roboPadrao(), ...salvo };
+      if (!robo.leads || typeof robo.leads !== 'object' || Array.isArray(robo.leads)) robo.leads = {};
+      if (!Array.isArray(robo.log)) robo.log = [];
+      if (!Array.isArray(robo.avisos)) robo.avisos = [];
+      if (!robo.variantesUsadasGlobal || typeof robo.variantesUsadasGlobal !== 'object') robo.variantesUsadasGlobal = {};
+      if (!robo.enviadosHoje || typeof robo.enviadosHoje !== 'object') robo.enviadosHoje = { data: dataSP(), total: 0 };
+      const v = validarIntervalos(robo.intervalos);
+      if (!v.ok) { robo.intervalos = gerarIntervalos(); robo.indice = 0; }
+      if (typeof robo.indice !== 'number') robo.indice = 0;
+    }
+  } catch (e) {
+    console.error('[robo] robo.json inválido, começando do zero:', e.message);
+    robo = roboPadrao();
+  }
+  // O robô sempre nasce desligado e em simulação a cada boot se nunca foi
+  // configurado? Não: respeita o arquivo salvo, mas um boot nunca liga nada
+  // sozinho que estivesse desligado. (ativo/simular vêm do arquivo.)
+
+  function saveRobo() {
+    try { atomicWrite(ROBO_FILE, robo); } catch (e) { console.error('[robo] persist robo.json falhou:', e.message); }
+  }
+  saveRobo(); // garante o arquivo (e os 500 intervalos) desde o primeiro boot
+
+  // ---------- WhatsApp Web (Baileys) ----------
+  const wa = { sock: null, conectado: false, numero: '', qr: null, qrTexto: '', conectando: false, tentativasReconexao: 0, ultimoAvisoDesconexao: 0 };
+  function waNumero() {
+    if (!wa.sock || !wa.sock.user) return '';
+    return String(wa.sock.user.id || '').split(':')[0].split('@')[0];
+  }
+  // Aviso de desconexão no máximo 1x a cada 10 min, para o loop de
+  // reconexão não inundar a lista de avisos do Fernando.
+  function avisarDesconexao(texto) {
+    const agora = Date.now();
+    if (agora - wa.ultimoAvisoDesconexao < 10 * 60 * 1000) return;
+    wa.ultimoAvisoDesconexao = agora;
+    adicionarAviso('whatsapp', null, texto);
+  }
+  async function iniciarWhatsApp() {
+    if (!Baileys || wa.conectando || wa.sock) return;
+    wa.conectando = true;
+    try {
+      const { state: authState, saveCreds } = await Baileys.useMultiFileAuthState(WA_AUTH_DIR);
+      let version = undefined;
+      try { const v = await Baileys.fetchLatestBaileysVersion(); version = v.version; } catch { /* offline: segue sem versão */ }
+      const sock = Baileys.makeWASocket({
+        auth: authState,
+        version,
+        printQRInTerminal: false,
+        browser: ['CRM Servopa Fm Invest', 'Chrome', '1.0'],
+        syncFullHistory: false,
+      });
+      wa.sock = sock;
+      sock.ev.on('creds.update', saveCreds);
+      sock.ev.on('connection.update', async (upd) => {
+        const { connection, lastDisconnect, qr } = upd;
+        if (qr) {
+          wa.qrTexto = qr;
+          wa.qr = QRCodeLib ? await QRCodeLib.toDataURL(qr).catch(() => null) : null;
+          console.log('[robo] QR do WhatsApp gerado; escaneie no app para conectar.');
+        }
+        if (connection === 'open') {
+          wa.conectado = true;
+          wa.conectando = false;
+          wa.tentativasReconexao = 0;
+          wa.numero = waNumero();
+          wa.qr = null;
+          wa.qrTexto = '';
+          console.log('[robo] WhatsApp conectado como', wa.numero);
+        }
+        if (connection === 'close') {
+          const estavaConectado = wa.conectado;
+          wa.conectado = false;
+          wa.conectando = false;
+          const code = lastDisconnect && lastDisconnect.error && lastDisconnect.error.output
+            ? lastDisconnect.error.output.statusCode : null;
+          const foiLogout = code === 401 || (Baileys.DisconnectReason && code === Baileys.DisconnectReason.loggedOut);
+          wa.sock = null;
+          if (foiLogout) {
+            adicionarAviso('whatsapp', null, 'WhatsApp desconectou (logout, código 401). Escaneie o QR novamente para reconectar.');
+            console.log('[robo] WhatsApp deslogado (401); aguardando novo QR.');
+          } else {
+            // Backoff exponencial: 5s, 10s, 20s, 40s, teto de 60s.
+            wa.tentativasReconexao += 1;
+            const atraso = Math.min(60000, 5000 * 2 ** (wa.tentativasReconexao - 1));
+            if (estavaConectado) avisarDesconexao('WhatsApp desconectou. Tentando reconectar automaticamente.');
+            else avisarDesconexao('Não foi possível conectar o WhatsApp Web. Tentando novamente automaticamente; escaneie o QR quando ele aparecer.');
+            console.log(`[robo] WhatsApp caiu (código ${code}); reconectando em ${atraso / 1000}s.`);
+            setTimeout(() => { iniciarWhatsApp().catch(() => {}); }, atraso);
+          }
+          saveRobo();
+        }
+      });
+      sock.ev.on('messages.upsert', async ({ messages }) => {
+        for (const m of messages || []) {
+          try { await processarInboundBaileys(m); } catch (e) { console.error('[robo] inbound erro:', e.message); }
+        }
+      });
+    } catch (e) {
+      wa.conectando = false;
+      wa.sock = null;
+      console.error('[robo] falha ao iniciar WhatsApp Web:', e.message);
+    }
+  }
+  async function processarInboundBaileys(m) {
+    if (!m || m.key.remoteJid === 'status@broadcast' || m.key.fromMe) return;
+    const texto = (m.message && (m.message.conversation || (m.message.extendedTextMessage && m.message.extendedTextMessage.text))) || '';
+    if (!texto) return;
+    const telefone = String(m.key.remoteJid || '').split('@')[0];
+    const nome = (m.pushName) || '';
+    processarInbound({ telefone, texto, nome });
+  }
+  async function enviarWhatsApp(telefone, texto) {
+    if (!wa.sock || !wa.conectado) return { ok: false, erro: 'WhatsApp não conectado' };
+    const jid = telefoneParaJid(telefone);
+    await wa.sock.sendMessage(jid, { text: texto });
+    return { ok: true };
+  }
+
+  // ---------- Avisos e log ----------
+  function adicionarAviso(tipo, leadId, texto) {
+    robo.avisos.push({ ts: new Date().toISOString(), tipo, leadId: leadId || null, texto });
+    if (robo.avisos.length > 50) robo.avisos = robo.avisos.slice(-50);
+  }
+  function registrarLog(lead, acao, texto, resultado) {
+    robo.log.push({
+      ts: new Date().toISOString(), leadId: lead ? lead.id : null,
+      nome: lead ? lead.nome : '', acao, texto: String(texto || '').slice(0, 500), resultado,
+    });
+    if (robo.log.length > 200) robo.log = robo.log.slice(-200);
+  }
+
+  // ---------- Contador diário ----------
+  function resetContadorSeVirouDia(agora) {
+    const hoje = dataSP(agora);
+    if (!robo.enviadosHoje || robo.enviadosHoje.data !== hoje) {
+      robo.enviadosHoje = { data: hoje, total: 0 };
+    }
+  }
+
+  // ---------- Entradas de lead no robô ----------
+  function entradaLead(leadId) {
+    if (!robo.leads[leadId]) {
+      robo.leads[leadId] = {
+        passo: 0, tentativas: 0, proximoEnvioISO: null, ultimoEnvioISO: null,
+        optOut: false, pausado: false, filtro: {}, entrouEtapaISO: null,
+        variantesUsadas: {}, aguardandoReuniao: false, perguntouReuniaoDeNovo: false,
+      };
+    }
+    return robo.leads[leadId];
+  }
+
+  // Agenda (ou reagenda) o passo 0 quando o lead entra numa etapa de envio.
+  function agendarEtapa(lead, agora) {
+    const etapa = lead.etapa;
+    if (!CADENCIA[etapa]) return false;
+    const entry = entradaLead(lead.id);
+    if (entry.optOut || entry.pausado) return false;
+    entry.passo = 0;
+    entry.tentativas = 0;
+    entry.entrouEtapaISO = (agora ? new Date(agora) : new Date()).toISOString();
+    const offsets = CADENCIA[etapa];
+    const base = agora ? new Date(agora) : new Date();
+    if (offsets[0] === 0) {
+      entry.proximoEnvioISO = base.toISOString(); // envia no próximo tick (≤60s)
+    } else {
+      entry.proximoEnvioISO = new Date(base.getTime() + offsets[0] * 86400 * 1000).toISOString();
+    }
+    entry.aguardandoReuniao = false;
+    if (!somenteDigitos(lead.telefone) && ETAPAS_SEM_TELEFONE_AVISO.includes(etapa)) {
+      adicionarAviso('sem-telefone', lead.id, `Lead ${lead.nome} entrou em ${etapa} sem telefone; o robô não pode enviar.`);
+    }
+    registrarLog(lead, 'agendado', `Lead entrou em ${etapa}; passo 0 agendado.`, 'ok');
+    return true;
+  }
+  // Chamado pelo PUT /api/state quando a etapa de um lead muda.
+  function aoMudarEtapa(lead, etapaAntiga, agora) {
+    if (!lead || lead.etapa === etapaAntiga) return;
+    if (CADENCIA[lead.etapa]) agendarEtapa(lead, agora);
+    // Saiu de uma etapa de envio para conexão/qualificação/etc.: cancela envios.
+    if (!CADENCIA[lead.etapa]) {
+      const entry = robo.leads[lead.id];
+      if (entry) entry.proximoEnvioISO = null;
+    }
+  }
+
+  // ---------- Escolha da mensagem do passo ----------
+  // Retorna { texto, chaveVariante, etapaVariante, acao } ou null.
+  function montarMensagemPasso(lead, entry, agora) {
+    const etapa = lead.etapa;
+    // Confirmação de reunião pendente tem prioridade sobre qualquer cadência.
+    if (entry._confirmarReuniao) {
+      return { texto: msgs.textoReuniaoConfirmada(lead, entry._confirmarReuniao.diaTexto, entry._confirmarReuniao.horaTexto), chaveVariante: null, etapaVariante: null, acao: 'confirmacao-reuniao' };
+    }
+    if (entry.aguardandoReuniao) {
+      return { texto: msgs.perguntaReuniao(lead), chaveVariante: null, etapaVariante: null, acao: 'pergunta-reuniao' };
+    }
+    if (entry.passo === 0 && etapa === 'form') {
+      const hoje = dataSP(agora);
+      const usadas = (entry.variantesUsadas && entry.variantesUsadas.form) || [];
+      const v = msgs.escolherVariante('form', lead, robo.variantesUsadasGlobal, usadas, hoje);
+      return { texto: v.texto, chaveVariante: v.chave, etapaVariante: 'form', acao: 'primeiro-contato', origemVariante: v.origem };
+    }
+    // Filtro em andamento (lead respondeu, falta dado): pergunta direcionada.
+    const f = entry.filtro || {};
+    if ((lead.etapa === 'conexao' || lead.etapa === 'qualif') && !filtroCompleto(f)) {
+      const falta = { valor: !f.valor, objetivo: !f.objetivo, parcela: !f.parcela };
+      const p = msgs.perguntaFiltro(falta, lead);
+      if (p.texto) return { texto: p.texto, chaveVariante: null, etapaVariante: null, acao: 'pergunta-filtro' };
+    }
+    if (CADENCIA[etapa]) {
+      const hoje = dataSP(agora);
+      const usadas = (entry.variantesUsadas && entry.variantesUsadas[etapa]) || [];
+      const v = msgs.escolherVariante(etapa, lead, robo.variantesUsadasGlobal, usadas, hoje);
+      return { texto: v.texto, chaveVariante: v.chave, etapaVariante: etapa, acao: 'follow-up', origemVariante: v.origem };
+    }
+    return null;
+  }
+
+  // ---------- Proteções (checadas TODAS antes de cada envio) ----------
+  function podeEnviar(lead, entry, agora) {
+    if (!robo.ativo) return { ok: false, motivo: 'robô pausado' };
+    if (entry.optOut) return { ok: false, motivo: 'opt-out' };
+    if (entry.pausado) return { ok: false, motivo: 'lead pausado' };
+    if (!somenteDigitos(lead.telefone)) return { ok: false, motivo: 'sem telefone' };
+    if (!dentroJanela(agora)) return { ok: false, motivo: 'fora da janela 8h-20h' };
+    const hoje = dataSP(agora);
+    if (entry.ultimoEnvioISO && dataSP(entry.ultimoEnvioISO) === hoje) {
+      return { ok: false, motivo: 'já enviou 1 mensagem hoje para este lead' };
+    }
+    resetContadorSeVirouDia(agora);
+    if (robo.enviadosHoje.total >= LIMITE_DIARIO) return { ok: false, motivo: 'limite diário de 20 envios atingido' };
+    if (!robo.simular && !wa.conectado) return { ok: false, motivo: 'WhatsApp desconectado' };
+    return { ok: true };
+  }
+
+  // ---------- Envio de um passo (real ou simulado) ----------
+  async function enviarPasso(lead, entry, montada, agora) {
+    const hoje = dataSP(agora);
+    const protecao = podeEnviar(lead, entry, agora);
+    if (!protecao.ok) return { enviado: false, motivo: protecao.motivo };
+    const state = getState();
+    if (robo.simular) {
+      // Envio simulado também é registrado em state.msgs com de:'robo'
+      // (especificação do robô) e no log, mas não conta no limite diário
+      // de envios reais nem sai pelo WhatsApp.
+      state.msgs[lead.id] = state.msgs[lead.id] || [];
+      state.msgs[lead.id].push({ ext_id: 'robo-sim-' + Date.now(), de: 'robo', nome: 'Fernando Mattos', text: montada.texto, ts: new Date().toISOString() });
+      registrarLog(lead, 'simulado', montada.texto, `simulação (${montada.acao})`);
+      if (montada.chaveVariante) {
+        msgs.registrarUsoVariante(robo, montada.etapaVariante, montada.chaveVariante, lead.id, new Date().toISOString(), hoje);
+      }
+      aposEnvio(lead, entry, agora, false);
+      persistState();
+      saveRobo();
+      return { enviado: true, simulado: true, texto: montada.texto };
+    }
+    try {
+      const r = await enviarWhatsApp(lead.telefone, montada.texto);
+      if (!r.ok) throw new Error(r.erro || 'falha no envio');
+    } catch (e) {
+      // Pausa automática se um envio falhar.
+      robo.ativo = false;
+      adicionarAviso('erro-envio', lead.id, `Falha ao enviar para ${lead.nome}: ${e.message}. Robô pausado automaticamente.`);
+      registrarLog(lead, 'erro-envio', montada.texto, 'falha: ' + e.message);
+      saveRobo();
+      return { enviado: false, motivo: 'falha no envio: ' + e.message };
+    }
+    state.msgs[lead.id] = state.msgs[lead.id] || [];
+    state.msgs[lead.id].push({ ext_id: 'robo-' + Date.now(), de: 'robo', nome: 'Fernando Mattos', text: montada.texto, ts: new Date().toISOString() });
+    registrarLog(lead, 'enviado', montada.texto, `enviado (${montada.acao})`);
+    if (montada.chaveVariante) {
+      msgs.registrarUsoVariante(robo, montada.etapaVariante, montada.chaveVariante, lead.id, new Date().toISOString(), hoje);
+    }
+    aposEnvio(lead, entry, agora, true);
+    persistState();
+    saveRobo();
+    return { enviado: true, simulado: false, texto: montada.texto };
+  }
+
+  // Atualiza contadores e agenda a próxima tentativa (ou avança de etapa).
+  function aposEnvio(lead, entry, agora, contouNoLimite) {
+    const now = agora ? new Date(agora) : new Date();
+    entry.ultimoEnvioISO = now.toISOString();
+    entry.tentativas += 1;
+    if (contouNoLimite !== false) {
+      resetContadorSeVirouDia(now);
+      robo.enviadosHoje.total += 1;
+    }
+    // Confirmação de reunião enviada: limpa o pendente e não agenda mais nada.
+    if (entry._confirmarReuniao) {
+      delete entry._confirmarReuniao;
+      entry.proximoEnvioISO = null;
+      return;
+    }
+    const etapa = lead.etapa;
+    const offsets = CADENCIA[etapa] || [];
+    if (entry.aguardandoReuniao) {
+      // Pergunta de reunião enviada: aguarda a resposta; sem resposta em 2
+      // dias, o tick reenvia a pergunta uma vez (via proximoEnvio).
+      entry.proximoEnvioISO = new Date(now.getTime() + 2 * 86400 * 1000).toISOString();
+      return;
+    }
+    if (entry.tentativas >= offsets.length) {
+      const proxima = PROXIMA_ETAPA[etapa];
+      if (proxima && proxima !== etapa) {
+        const state = getState();
+        lead.etapa = proxima;
+        lead.atualizado = now.toISOString();
+        lead.historico = lead.historico || [];
+        lead.historico.push({ ts: now.toISOString(), texto: `Robô: sem resposta em ${etapa}; avançou para ${proxima}.` });
+        registrarLog(lead, 'avancou-etapa', '', `sem resposta; ${etapa} -> ${proxima}`);
+        agendarEtapa(lead, now);
+      } else {
+        // Geladeira / proposta / digital: repete a cadência (nutrição mensal etc.)
+        entry.passo = 0;
+        entry.tentativas = 0;
+        entry.entrouEtapaISO = now.toISOString();
+        const jitter = proximoIntervalo(robo).segundos;
+        entry.proximoEnvioISO = new Date(now.getTime() + offsets[0] * 86400 * 1000 + jitter * 1000).toISOString();
+      }
+      return;
+    }
+    // Próxima tentativa: offset em dias após entrar na etapa + jitter de um
+    // dos 500 intervalos (nunca o mesmo intervalo em sequência).
+    const entrou = entry.entrouEtapaISO ? new Date(entry.entrouEtapaISO) : now;
+    const jitter = proximoIntervalo(robo).segundos;
+    const alvo = new Date(entrou.getTime() + offsets[entry.tentativas] * 86400 * 1000 + jitter * 1000);
+    entry.passo = entry.tentativas;
+    entry.proximoEnvioISO = alvo.toISOString();
+  }
+
+  // ---------- Tick (a cada 60s) ----------
+  async function tick(agoraOverride) {
+    const agora = agoraOverride ? new Date(agoraOverride) : new Date();
+    if (!robo.ativo) return { processados: 0, motivo: 'robô desligado' };
+    resetContadorSeVirouDia(agora);
+    const state = getState();
+    const devidos = [];
+    for (const lead of state.leads) {
+      const entry = robo.leads[lead.id];
+      if (!entry || entry.optOut || entry.pausado || !entry.proximoEnvioISO) continue;
+      if (new Date(entry.proximoEnvioISO).getTime() <= agora.getTime()) devidos.push(lead);
+    }
+    devidos.sort((a, b) => new Date(robo.leads[a.id].proximoEnvioISO) - new Date(robo.leads[b.id].proximoEnvioISO));
+    let enviados = 0;
+    let atrasoAcumuladoMs = 0; // espaça envios a leads diferentes no mesmo tick
+    for (const lead of devidos) {
+      const entry = robo.leads[lead.id];
+      if (atrasoAcumuladoMs > 0) {
+        // Empurra este lead para daqui a um dos 500 intervalos, em vez de
+        // disparar junto com o anterior.
+        entry.proximoEnvioISO = new Date(agora.getTime() + atrasoAcumuladoMs).toISOString();
+        saveRobo();
+        continue;
+      }
+      const montada = montarMensagemPasso(lead, entry, agora);
+      if (!montada) { entry.proximoEnvioISO = null; continue; }
+      const r = await enviarPasso(lead, entry, montada, agora);
+      if (r.enviado) {
+        enviados += 1;
+        const prox = proximoIntervalo(robo);
+        atrasoAcumuladoMs += prox.segundos * 1000;
+        saveRobo();
+      } else if (r.motivo && r.motivo.startsWith('falha no envio')) {
+        break; // robô pausado automaticamente; para o tick
+      } else if (r.motivo === 'limite diário de 20 envios atingido') {
+        break;
+      } else if (r.motivo === 'WhatsApp desconectado') {
+        robo.ativo = false;
+        adicionarAviso('whatsapp', lead.id, 'WhatsApp desconectou. Robô pausado automaticamente.');
+        saveRobo();
+        break;
+      }
+      // 'fora da janela', 'já enviou hoje' etc.: deixa o proximoEnvio como
+      // está; o próximo tick tenta de novo (a janela abre às 8h).
+    }
+    return { processados: devidos.length, enviados };
+  }
+
+  // ---------- Inbound (resposta do lead) ----------
+  function processarInbound({ telefone, texto, nome }) {
+    const state = getState();
+    const lead = state.leads.find((l) => telefonesIguais(l.telefone, telefone));
+    if (!lead) {
+      console.log('[robo] inbound de número sem lead:', telefone);
+      return { ok: false, motivo: 'lead não encontrado' };
+    }
+    const agora = new Date();
+    // Opt-out primeiro: para na hora e nunca mais envia.
+    if (isOptOut(texto)) {
+      const entry = entradaLead(lead.id);
+      entry.optOut = true;
+      entry.proximoEnvioISO = null;
+      state.msgs[lead.id] = state.msgs[lead.id] || [];
+      state.msgs[lead.id].push({ ext_id: 'in-' + Date.now(), de: 'cliente', nome: lead.nome, text: texto, ts: agora.toISOString() });
+      lead.historico = lead.historico || [];
+      lead.historico.push({ ts: agora.toISOString(), texto: 'Robô: lead pediu para não ser mais contatado (opt-out).' });
+      adicionarAviso('opt-out', lead.id, `${lead.nome} pediu para não ser mais contatado. Robô parado neste lead.`);
+      registrarLog(lead, 'opt-out', texto, 'robô parado neste lead');
+      persistState();
+      saveRobo();
+      return { ok: true, acao: 'opt-out' };
+    }
+    // Registra a mensagem do cliente.
+    state.msgs[lead.id] = state.msgs[lead.id] || [];
+    state.msgs[lead.id].push({ ext_id: 'in-' + Date.now(), de: 'cliente', nome: nome || lead.nome, text: texto, ts: agora.toISOString() });
+    const entry = entradaLead(lead.id);
+    const etapaAntes = lead.etapa;
+    // Traz para Conexão se estava numa etapa de follow-up.
+    if (['form', 'insta', 'whats5', 'whats2', 'reaq', 'reaq2', 'ultima', 'geladeira', 'entrada'].includes(lead.etapa)) {
+      lead.etapa = 'conexao';
+    }
+    lead.atualizado = agora.toISOString();
+    lead.historico = lead.historico || [];
+    lead.historico.push({ ts: agora.toISOString(), texto: `Robô: lead respondeu (estava em ${etapaAntes}).` });
+    adicionarAviso('respondeu', lead.id, `${lead.nome} respondeu no WhatsApp.`);
+    registrarLog(lead, 'resposta', texto, `lead respondeu; ${etapaAntes} -> ${lead.etapa}`);
+
+    // Se estava aguardando dia/horário da reunião, tenta parsear.
+    if (entry.aguardandoReuniao) {
+      const reuniao = parseReuniao(texto, agora);
+      if (reuniao) {
+        entry.aguardandoReuniao = false;
+        entry.proximoEnvioISO = null;
+        lead.etapa = 'reuniao';
+        lead.tarefas = lead.tarefas || [];
+        lead.tarefas.push({ tipo: 'reuniao', texto: `Reunião com ${lead.nome} — ${reuniao.diaTexto} às ${reuniao.horaTexto}`, data: reuniao.iso, criado: agora.toISOString() });
+        lead.historico.push({ ts: agora.toISOString(), texto: `Robô: reunião confirmada para ${reuniao.diaTexto} às ${reuniao.horaTexto}.` });
+        adicionarAviso('reuniao', lead.id, `Reunião confirmada com ${lead.nome}: ${reuniao.diaTexto} às ${reuniao.horaTexto}.`);
+        registrarLog(lead, 'reuniao-confirmada', texto, `${reuniao.diaTexto} ${reuniao.horaTexto}`);
+        // Confirmação da reunião vai no próximo tick como mensagem direta.
+        entry.proximoEnvioISO = agora.toISOString();
+        entry._confirmarReuniao = { diaTexto: reuniao.diaTexto, horaTexto: reuniao.horaTexto };
+        persistState();
+        saveRobo();
+        return { ok: true, acao: 'reuniao-confirmada', reuniao };
+      }
+      if (!entry.perguntouReuniaoDeNovo) {
+        entry.perguntouReuniaoDeNovo = true;
+        entry.proximoEnvioISO = agora.toISOString(); // pergunta de novo no tick
+        persistState();
+        saveRobo();
+        return { ok: true, acao: 'reuniao-repergunta' };
+      }
+      entry.aguardandoReuniao = false;
+      entry.proximoEnvioISO = null;
+      adicionarAviso('reuniao', lead.id, `${lead.nome} respondeu sobre a reunião, mas não deu para entender o dia/horário. Fernando precisa assumir.`);
+      persistState();
+      saveRobo();
+      return { ok: true, acao: 'reuniao-sem-parse' };
+    }
+
+    // Continua o filtro com o que o lead disse.
+    entry.filtro = parseFiltro(texto, entry.filtro);
+    if (filtroCompleto(entry.filtro)) {
+      entry.aguardandoReuniao = true;
+      entry.perguntouReuniaoDeNovo = false;
+      entry.proximoEnvioISO = agora.toISOString(); // pergunta dia/horário no tick
+    } else {
+      entry.proximoEnvioISO = agora.toISOString(); // próxima pergunta do filtro no tick
+    }
+    persistState();
+    saveRobo();
+    return { ok: true, acao: filtroCompleto(entry.filtro) ? 'filtro-completo' : 'filtro-parcial', filtro: entry.filtro };
+  }
+
+  // ---------- Pré-visualização de um passo (POST /api/robo/teste) ----------
+  // Simulação FORÇADA: nunca envia de verdade e não grava em state.msgs nem
+  // no registro global de variantes.
+  function simularPasso(leadId) {
+    const state = getState();
+    const lead = state.leads.find((l) => l.id === leadId);
+    if (!lead) return { ok: false, erro: 'lead não encontrado' };
+    const entry = robo.leads[leadId] || entradaLead(leadId);
+    // Confirmação de reunião pendente tem prioridade na prévia.
+    if (entry._confirmarReuniao) {
+      return {
+        ok: true, simulado: true, acao: 'confirmacao-reuniao',
+        texto: msgs.textoReuniaoConfirmada(lead, entry._confirmarReuniao.diaTexto, entry._confirmarReuniao.horaTexto),
+        proximoPasso: 'aguardar reunião',
+      };
+    }
+    const montada = montarMensagemPasso(lead, entry, new Date());
+    if (!montada) return { ok: false, erro: 'nenhuma ação prevista para este lead agora' };
+    return {
+      ok: true, simulado: true, acao: montada.acao, texto: montada.texto,
+      chaveVariante: montada.chaveVariante || null, origemVariante: montada.origemVariante || null,
+      proximoPasso: entry.aguardandoReuniao ? 'aguardar resposta (dia/horário)' : `tentativa ${entry.tentativas + 1} em ${lead.etapa}`,
+    };
+  }
+
+  // ---------- Status ----------
+  function status(agora) {
+    resetContadorSeVirouDia(agora);
+    let leadsAtivos = 0;
+    let proximoEnvioISO = null;
+    for (const [id, e] of Object.entries(robo.leads)) {
+      if (e.optOut || e.pausado || !e.proximoEnvioISO) continue;
+      leadsAtivos += 1;
+      if (!proximoEnvioISO || e.proximoEnvioISO < proximoEnvioISO) proximoEnvioISO = e.proximoEnvioISO;
+    }
+    const variantesRegistradas = Object.values(robo.variantesUsadasGlobal || {})
+      .reduce((acc, porEtapa) => acc + Object.keys(porEtapa || {}).length, 0);
+    return {
+      ok: true,
+      robo: {
+        ativo: robo.ativo, simular: robo.simular,
+        conectado: wa.conectado, numero: wa.numero || '',
+        qrDisponivel: Boolean(wa.qr),
+        enviadosHoje: robo.enviadosHoje.total, limiteDiario: LIMITE_DIARIO,
+        leadsAtivos, proximoEnvioISO,
+        variantesRegistradas,
+      },
+      avisos: robo.avisos.slice(-5),
+    };
+  }
+
+  // ---------- Tick automático ----------
+  let timer = null;
+  function iniciar() {
+    if (!timer) {
+      timer = setInterval(() => { tick().catch((e) => console.error('[robo] tick erro:', e.message)); }, 60 * 1000);
+      if (typeof timer.unref === 'function') timer.unref();
+    }
+    iniciarWhatsApp().catch(() => {});
+  }
+
+  return {
+    robo, saveRobo, wa, iniciar, iniciarWhatsApp, tick,
+    agendarEtapa, aoMudarEtapa, processarInbound, simularPasso, status,
+    adicionarAviso, registrarLog, entradaLead,
+    ligar() { robo.ativo = true; saveRobo(); return { ok: true, ativo: true }; },
+    pausar() { robo.ativo = false; saveRobo(); return { ok: true, ativo: false }; },
+    setSimular(v) { robo.simular = Boolean(v); saveRobo(); return { ok: true, simular: robo.simular }; },
+    get qr() { return wa.qr; },
+    // Exportados para testes:
+    _internos: {
+      dentroJanela, dataSP, podeEnviar, isOptOut, parseFiltro, parseReuniao,
+      parseValor, parseObjetivo, parseParcela, CADENCIA, PROXIMA_ETAPA,
+      montarMensagemPasso, enviarPasso, LIMITE_DIARIO, telefonesIguais,
+    },
+  };
+}
+
+module.exports = { criarRobo, roboPadrao, dentroJanela, dataSP, isOptOut, parseFiltro, parseReuniao, CADENCIA, LIMITE_DIARIO };
