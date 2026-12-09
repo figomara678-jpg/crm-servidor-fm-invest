@@ -2628,15 +2628,13 @@ function cardHTML(l) {
     tar = '<span class="' + (atr ? 'kc-atr' : 'kc-tar') + '">☑ ' + esc(pend.txt) + (pend.data ? ' · ' + fdata(pend.data + 'T12:00') : '') + '</span>';
   }
   const d = dias(l.movido);
-  const m = ultimaMsg(l.id);
   return '<div class="kcard" draggable="true" data-id="' + l.id + '">' +
     '<div class="kc-top"><span class="kc-nome">' + esc(l.nome || 'Sem nome') + '</span><span class="kc-data">' + fdata(l.criado) + '</span></div>' +
     '<span class="kc-id">Lead #' + l.id + '</span>' +
     '<div class="kc-tags"><span class="kc-tag">' + esc(l.origem || '—') + '</span>' +
       (l.interesse ? '<span class="kc-tag">' + esc(l.interesse) + '</span>' : '') +
       (l.valor ? '<span class="kc-tag val">' + brl0(l.valor) + '</span>' : '') + '</div>' +
-    '<div class="kc-foot">' + tar + (d >= 1 ? '<span class="kc-dias' + (d >= 7 ? ' old' : '') + '">' + d + 'd ●</span>' : '') + '</div>' +
-    (m ? '<div class="kc-msg' + (l.naoLidas ? ' nl' : '') + '">' + esc(m.text) + '</div>' : '') + '</div>';
+    '<div class="kc-foot">' + tar + (d >= 1 ? '<span class="kc-dias' + (d >= 7 ? ' old' : '') + '">' + d + 'd ●</span>' : '') + '</div></div>';
 }
 function renderBoard() {
   const lst = filtrados();
