@@ -2556,9 +2556,9 @@ function toast(msg) { const t = $('fm-toast'); t.textContent = msg; t.style.disp
 /* ───────── Helpers de dados ───────── */
 const etapa = id => S.etapas.find(e => e.id === id);
 const entradaId = () => S.etapas.some(e => e.id === S.config.etapaEntrada) ? S.config.etapaEntrada : S.etapas[0].id;
-const lead = id => S.leads.find(l => l.id === id);
+const lead = id => S.leads.find(l => String(l.id) === String(id));
 function novoLeadObj(d) {
-  return Object.assign({ id: ++S.seq, nome: '', telefone: '', email: '', origem: 'Manual', interesse: '', valor: 0,
+  return Object.assign({ id: 'lead-' + (++S.seq), nome: '', telefone: '', email: '', origem: 'Manual', interesse: '', valor: 0,
     etapa: entradaId(), criado: nowISO(), movido: nowISO(), obs: '', tarefas: [], hist: [] }, d || {});
 }
 function mover(l, etapaId) {
@@ -2673,7 +2673,7 @@ function bindBoard() {
   const kb = $('kb');
   kb.addEventListener('dragstart', e => {
     const c = e.target.closest && e.target.closest('.kcard'); if (!c) return;
-    dragId = +c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragId)); c.classList.add('drag');
+    dragId = c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragId)); c.classList.add('drag');
   });
   kb.addEventListener('dragend', () => { dragId = null; kb.querySelectorAll('.drag,.over').forEach(x => x.classList.remove('drag', 'over')); });
   kb.addEventListener('dragover', e => { const b = e.target.closest('.kc-body'); if (!b || dragId == null) return; e.preventDefault(); b.classList.add('over'); });
@@ -2685,7 +2685,7 @@ function bindBoard() {
   kb.addEventListener('click', e => {
     const add = e.target.closest('[data-add]'); if (add) return abrirLead(null, add.dataset.add);
     const mais = e.target.closest('[data-mais]'); if (mais) { LIM[mais.dataset.mais] = (LIM[mais.dataset.mais] || PASSO) + PASSO; return renderBoard(); }
-    const c = e.target.closest('.kcard'); if (c) abrirLead(+c.dataset.id);
+    const c = e.target.closest('.kcard'); if (c) abrirLead(c.dataset.id);
   });
 }
 
@@ -2838,7 +2838,7 @@ async function enviar() {
 }
 function bindChat() {
   $('ch-q').addEventListener('input', renderChatList);
-  $('ch-items').addEventListener('click', e => { const it = e.target.closest('.ch-it'); if (it) abrirConversa(+it.dataset.lead); });
+  $('ch-items').addEventListener('click', e => { const it = e.target.closest('.ch-it'); if (it) abrirConversa(it.dataset.lead); });
   $('ch-send').addEventListener('click', enviar);
   $('ch-modelos').addEventListener('click', abrirModelos);
   $('ch-txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } });
@@ -3237,7 +3237,7 @@ async function boot() {
   $('auth-submit').addEventListener('click', enviarAuth);
   ['auth-user', 'auth-pass', 'auth-confirm'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviarAuth(); } }); });
   try {
-    const r = await fetch('/api/auth/status');
+    const r = await fetch('/api/auth/status', { headers: authToken ? { 'Authorization': 'Bearer ' + authToken, 'x-api-key': authToken } : {} });
     const st = await r.json().catch(() => ({}));
     if (st && st.setup === false) { mostrarSetup(); return; }
     if (st && st.loggedIn && authToken) { try { await entrarApp(); return; } catch (e) { mostrarLogin(); authErro('Sua sessão expirou. Entre novamente.'); return; } }
