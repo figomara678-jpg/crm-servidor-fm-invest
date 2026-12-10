@@ -590,6 +590,22 @@ function criarRobo(opcoes) {
     if (!wa.conectado && !wa.sock && !wa.conectando) iniciarWhatsApp().catch(() => {});
     resetContadorSeVirouDia(agora);
     const state = getState();
+    // Primeiro contato em Formulário é IMEDIATO (decisão do Fernando,
+    // 2026-12-10): assim que o lead entra em Formulário, a mensagem sai no
+    // próximo tick, sem o espaçamento variado. Agendamentos antigos que o
+    // espaçamento empurrou para o futuro voltam para agora, então envios de
+    // primeiro contato já agendados (vencidos ou ainda futuros) saem no
+    // próximo tick após a mudança.
+    let puxouPrimeiroContato = false;
+    for (const lead of state.leads) {
+      const entry = robo.leads[lead.id];
+      if (!entry || entry.optOut || entry.pausado || !entry.proximoEnvioISO) continue;
+      if (lead.etapa === 'form' && entry.tentativas === 0 && new Date(entry.proximoEnvioISO).getTime() > agora.getTime()) {
+        entry.proximoEnvioISO = agora.toISOString();
+        puxouPrimeiroContato = true;
+      }
+    }
+    if (puxouPrimeiroContato) saveRobo();
     const devidos = [];
     for (const lead of state.leads) {
       const entry = robo.leads[lead.id];
@@ -601,7 +617,13 @@ function criarRobo(opcoes) {
     let atrasoAcumuladoMs = 0; // espaça envios a leads diferentes no mesmo tick
     for (const lead of devidos) {
       const entry = robo.leads[lead.id];
-      if (atrasoAcumuladoMs > 0) {
+      // Primeiro contato em Formulário não sofre o espaçamento variado: sai
+      // neste tick mesmo que outro lead já tenha enviado. Os follow-ups
+      // mantêm o espaçamento. Atenção: se o Fernando mover vários leads para
+      // Formulário ao mesmo tempo, os primeiros contatos saem juntos, sem
+      // espaçamento — risco de parecer disparo em massa para o WhatsApp.
+      const primeiroContatoForm = lead.etapa === 'form' && entry.tentativas === 0;
+      if (atrasoAcumuladoMs > 0 && !primeiroContatoForm) {
         // Empurra este lead para daqui a um dos 500 intervalos, em vez de
         // disparar junto com o anterior.
         entry.proximoEnvioISO = new Date(agora.getTime() + atrasoAcumuladoMs).toISOString();
