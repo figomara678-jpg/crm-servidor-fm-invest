@@ -353,12 +353,48 @@ function criarRobo(opcoes) {
     }
   }
   async function processarInboundBaileys(m) {
-    if (!m || m.key.remoteJid === 'status@broadcast' || m.key.fromMe) return;
+    if (!m || m.key.remoteJid === 'status@broadcast') return;
     const texto = (m.message && (m.message.conversation || (m.message.extendedTextMessage && m.message.extendedTextMessage.text))) || '';
     if (!texto) return;
     const telefone = String(m.key.remoteJid || '').split('@')[0];
+    // Mensagem enviada pelo próprio Fernando no celular: registra no chat
+    // do lead (antes era descartada) e pausa a cadência do robô nesse lead.
+    if (m.key.fromMe) {
+      processarPropriaBaileys({ telefone, texto });
+      return;
+    }
     const nome = (m.pushName) || '';
     processarInbound({ telefone, texto, nome });
+  }
+
+  // Mensagem enviada pelo Fernando no celular (fromMe). Só registra no
+  // histórico do lead; não dispara nenhuma lógica do robô. Ignora grupos
+  // e o eco do próprio envio do robô (mesmo texto enviado há poucos min).
+  // Só funciona enquanto a sessão do robô estiver conectada: mensagem
+  // enviada com o robô desconectado não chega ao servidor e não pode ser
+  // recuperada depois (o WhatsApp não entrega histórico antigo).
+  function processarPropriaBaileys({ telefone, texto }) {
+    if (!telefone || String(telefone).includes('-')) return; // grupo
+    const state = getState();
+    const lead = state.leads.find((l) => telefonesIguais(l.telefone, telefone));
+    if (!lead) return;
+    const agora = new Date();
+    const lista = state.msgs[lead.id] || [];
+    const recentes = lista.slice(-5);
+    const ecoRobo = recentes.some((x) => x.de === 'robo' && x.text === texto && (agora - new Date(x.ts)) < 10 * 60 * 1000);
+    if (ecoRobo) return;
+    const duplicada = recentes.some((x) => x.de === 'voce' && x.text === texto && (agora - new Date(x.ts)) < 10 * 60 * 1000);
+    if (duplicada) return;
+    state.msgs[lead.id] = lista;
+    state.msgs[lead.id].push({ ext_id: 'voce-fone-' + Date.now(), de: 'voce', nome: 'Fernando Mattos', text: texto, ts: agora.toISOString() });
+    lead.atualizado = agora.toISOString();
+    lead.historico = lead.historico || [];
+    lead.historico.push({ ts: agora.toISOString(), texto: 'Fernando enviou mensagem manual pelo WhatsApp; robô pausado neste lead.' });
+    const entry = entradaLead(lead.id);
+    entry.proximoEnvioISO = null;
+    registrarLog(lead, 'manual-fone', texto, 'mensagem enviada pelo celular; robô pausado neste lead');
+    persistState();
+    saveRobo();
   }
   async function enviarWhatsApp(telefone, texto) {
     if (!wa.sock || !wa.conectado) return { ok: false, erro: 'WhatsApp não conectado' };
