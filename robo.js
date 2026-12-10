@@ -383,7 +383,7 @@ function criarRobo(opcoes) {
     const recentes = lista.slice(-5);
     const ecoRobo = recentes.some((x) => x.de === 'robo' && x.text === texto && (agora - new Date(x.ts)) < 10 * 60 * 1000);
     if (ecoRobo) return;
-    const duplicada = recentes.some((x) => x.de === 'voce' && x.text === texto && (agora - new Date(x.ts)) < 10 * 60 * 1000);
+    const duplicada = recentes.some((x) => (x.de === 'voce' || x.dir === 'out') && x.text === texto && (agora - new Date(x.ts)) < 10 * 60 * 1000);
     if (duplicada) return;
     state.msgs[lead.id] = lista;
     state.msgs[lead.id].push({ ext_id: 'voce-fone-' + Date.now(), de: 'voce', nome: 'Fernando Mattos', text: texto, ts: agora.toISOString() });
