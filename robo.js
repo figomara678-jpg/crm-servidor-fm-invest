@@ -326,7 +326,9 @@ function criarRobo(opcoes) {
           wa.sock = null;
           if (foiLogout) {
             adicionarAviso('whatsapp', null, 'WhatsApp desconectou (logout, código 401). Escaneie o QR novamente para reconectar.');
-            console.log('[robo] WhatsApp deslogado (401); aguardando novo QR.');
+            console.log('[robo] WhatsApp deslogado (401); limpando sessão antiga e gerando novo QR em 5s.');
+            try { fs.rmSync(WA_AUTH_DIR, { recursive: true, force: true }); } catch (e) { console.error('[robo] falha ao limpar sessão:', e.message); }
+            setTimeout(() => { iniciarWhatsApp().catch(() => {}); }, 5000);
           } else {
             // Backoff exponencial: 5s, 10s, 20s, 40s, teto de 60s.
             wa.tentativasReconexao += 1;
@@ -582,6 +584,10 @@ function criarRobo(opcoes) {
   async function tick(agoraOverride) {
     const agora = agoraOverride ? new Date(agoraOverride) : new Date();
     if (!robo.ativo) return { processados: 0, motivo: 'robô desligado' };
+    // Watchdog: se o WhatsApp não está conectado e não há tentativa em curso,
+    // tenta (re)conectar para gerar um QR novo. Sem isso, um logout 401 deixa
+    // o robô sem QR para sempre.
+    if (!wa.conectado && !wa.sock && !wa.conectando) iniciarWhatsApp().catch(() => {});
     resetContadorSeVirouDia(agora);
     const state = getState();
     const devidos = [];
