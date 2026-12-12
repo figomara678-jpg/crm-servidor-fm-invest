@@ -700,7 +700,12 @@ const server = http.createServer(async (req, res) => {
     if (!checkApiKey(req, res)) return;
     const b = await readBody(req);
     if (!b.telefone || !b.text) return send(res, 400, { ok: false, erro: 'telefone e text são obrigatórios' });
-    const r = await sendWhatsAppCloud(b.telefone, b.text);
+    // Cloud API configurada: comportamento atual. Sem token/phone id, o
+    // envio manual do chat sai pela sessão WhatsApp Web do robô, e só é
+    // ok com a confirmação do WhatsApp (ack), como a tela do chat promete.
+    const r = (WHATSAPP_TOKEN && WHATSAPP_PHONE_NUMBER_ID)
+      ? await sendWhatsAppCloud(b.telefone, b.text)
+      : await robo.enviarManual(b.telefone, b.text);
     if (!r.ok) return send(res, 503, r);
     return send(res, 200, r);
   }

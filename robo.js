@@ -7,7 +7,8 @@
 // Estado em DATA_DIR/robo.json (leitura/escrita atômica, tmp + rename):
 //   { ativo, simular, intervalos[500], indice, enviadosHoje:{data,total},
 //     leads:{ [leadId]: { passo, tentativas, proximoEnvioISO, ultimoEnvioISO,
-//       optOut, pausado, filtro:{valor,objetivo,parcela}, entrouEtapaISO,
+//       optOut, pausado, falhasEnvio, confirmacaoPendenteWaId,
+//       filtro:{valor,objetivo,parcela}, entrouEtapaISO,
 //       variantesUsadas:{ [etapa]: [chave,...] }, aguardandoReuniao,
 //       perguntouReuniaoDeNovo } },
 //     log:[{ts,leadId,nome,acao,texto,resultado}],
@@ -28,6 +29,9 @@ const { gerarIntervalos, proximoIntervalo, validarIntervalos, QUANTIDADE } = req
 const msgs = require('./robo-mensagens');
 
 const LIMITE_DIARIO = 20;
+const ACK_TIMEOUT_MS = 45000; // espera da confirmação do WhatsApp (SERVER_ACK)
+const RETRY_FALHA_MS = 15 * 60 * 1000; // nova tentativa após falha sem confirmação
+const MAX_FALHAS_ENVIO = 3; // falhas consecutivas até pausar o lead
 const JANELA_INICIO_H = 8;
 const JANELA_FIM_H = 20; // envia até 19:59
 const TZ_OFFSET_MIN = -180; // America/Sao_Paulo = UTC-3
@@ -215,6 +219,83 @@ function telefonesIguais(a, b) {
   return da.slice(-11) === db.slice(-11);
 }
 
+// ---------- Confirmação de envio pelo WhatsApp (ack) ----------
+// O sendMessage do Baileys resolver NÃO prova que o WhatsApp aceitou a
+// mensagem (foi o que aconteceu com o Odair em 2026-12-11: log "enviado"
+// sem a mensagem sair, no meio de desconexões da sessão). A prova é o
+// evento messages.update com status >= 2 (SERVER_ACK; 3=entregue, 4=lida).
+// Este confirmador guarda acks recentes por waId (o ack pode chegar antes
+// de a espera ser registrada, porque o sendMessage pode resolver depois),
+// resolve esperas pendentes e aceita um tratador de confirmação tardia
+// (ack depois do timeout cancela a nova tentativa agendada).
+function criarConfirmadorAck() {
+  const recentes = new Map(); // waId -> { status, ts }
+  const pendentes = new Map(); // waId -> { resolve, timer }
+  const tardios = new Map(); // waId -> handler({ waId, status })
+  function podarRecentes() {
+    const limite = Date.now() - 30 * 60 * 1000;
+    for (const [id, ack] of recentes) if (ack.ts < limite) recentes.delete(id);
+    while (recentes.size > 500) recentes.delete(recentes.keys().next().value);
+  }
+  function registrarAck(waId, status) {
+    if (!waId || typeof status !== 'number') return;
+    if (status === 0) { // ERROR: o WhatsApp recusou a mensagem
+      const p = pendentes.get(waId);
+      if (p) {
+        pendentes.delete(waId);
+        clearTimeout(p.timer);
+        p.resolve({ ok: false, waId, status, erro: 'WhatsApp retornou erro para a mensagem (status 0)' });
+      }
+      return;
+    }
+    if (status < 2) return; // PENDING ainda não confirma nada
+    recentes.set(waId, { status, ts: Date.now() });
+    podarRecentes();
+    const p = pendentes.get(waId);
+    if (p) {
+      pendentes.delete(waId);
+      clearTimeout(p.timer);
+      p.resolve({ ok: true, waId, status, confirmado: true });
+    }
+    const handler = tardios.get(waId);
+    if (handler) {
+      tardios.delete(waId);
+      try { handler({ waId, status }); } catch (e) { console.error('[robo] confirmação tardia erro:', e.message); }
+    }
+  }
+  function aguardar(waId, timeoutMs) {
+    const ja = recentes.get(waId);
+    if (ja && ja.status >= 2) return Promise.resolve({ ok: true, waId, status: ja.status, confirmado: true });
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        pendentes.delete(waId);
+        resolve({ ok: false, waId, confirmado: false, erro: `WhatsApp não confirmou o envio em ${Math.round(timeoutMs / 1000)}s` });
+      }, timeoutMs);
+      pendentes.set(waId, { resolve, timer });
+    });
+  }
+  // Desconexão durante a espera: falha todas as esperas pendentes na hora,
+  // em vez de deixar cada envio pendurado até o timeout. Os tratadores
+  // tardios continuam registrados: se a sessão reconectar e o ack chegar,
+  // a confirmação tardia ainda cancela a nova tentativa.
+  function falharPendentes(motivo) {
+    for (const [waId, p] of [...pendentes]) {
+      pendentes.delete(waId);
+      clearTimeout(p.timer);
+      p.resolve({ ok: false, waId, confirmado: false, erro: motivo });
+    }
+  }
+  function aoConfirmarTardio(waId, handler) {
+    const ja = recentes.get(waId);
+    if (ja && ja.status >= 2) {
+      try { handler({ waId, status: ja.status }); } catch (e) { console.error('[robo] confirmação tardia erro:', e.message); }
+      return;
+    }
+    tardios.set(waId, handler);
+  }
+  return { registrarAck, aguardar, falharPendentes, aoConfirmarTardio, _tamanhos: () => ({ recentes: recentes.size, pendentes: pendentes.size, tardios: tardios.size }) };
+}
+
 // ---------- Estado robo.json ----------
 function atomicWrite(file, obj) {
   const tmp = file + '.tmp-' + process.pid;
@@ -272,6 +353,7 @@ function criarRobo(opcoes) {
 
   // ---------- WhatsApp Web (Baileys) ----------
   const wa = { sock: null, conectado: false, numero: '', qr: null, qrTexto: '', conectando: false, tentativasReconexao: 0, ultimoAvisoDesconexao: 0 };
+  const confirmadorAck = criarConfirmadorAck();
   function waNumero() {
     if (!wa.sock || !wa.sock.user) return '';
     return String(wa.sock.user.id || '').split(':')[0].split('@')[0];
@@ -320,6 +402,9 @@ function criarRobo(opcoes) {
           const estavaConectado = wa.conectado;
           wa.conectado = false;
           wa.conectando = false;
+          // Envio aguardando confirmação não fica pendurado: falha agora e
+          // o passo é reagendado para nova tentativa automática.
+          confirmadorAck.falharPendentes('WhatsApp desconectou durante a confirmação do envio');
           const code = lastDisconnect && lastDisconnect.error && lastDisconnect.error.output
             ? lastDisconnect.error.output.statusCode : null;
           const foiLogout = code === 401 || (Baileys.DisconnectReason && code === Baileys.DisconnectReason.loggedOut);
@@ -339,6 +424,16 @@ function criarRobo(opcoes) {
             setTimeout(() => { iniciarWhatsApp().catch(() => {}); }, atraso);
           }
           saveRobo();
+        }
+      });
+      // Confirmação de envio: messages.update com status >= 2 (SERVER_ACK)
+      // é a prova de que o WhatsApp aceitou a mensagem. Um listener por
+      // socket, resolvendo as esperas do confirmador pelo waId.
+      sock.ev.on('messages.update', (updates) => {
+        for (const u of updates || []) {
+          const waId = u && u.key && u.key.id;
+          const status = u && u.update && u.update.status;
+          if (waId && typeof status === 'number') confirmadorAck.registrarAck(waId, status);
         }
       });
       sock.ev.on('messages.upsert', async ({ messages }) => {
@@ -396,11 +491,45 @@ function criarRobo(opcoes) {
     persistState();
     saveRobo();
   }
+  // Envia e SÓ retorna ok com a confirmação do WhatsApp (messages.update
+  // status >= 2). Timeout, erro, status 0 ou desconexão durante a espera
+  // retornam ok:false com o motivo (e o waId, quando existir, para a
+  // confirmação tardia poder cancelar a nova tentativa).
   async function enviarWhatsApp(telefone, texto) {
     if (!wa.sock || !wa.conectado) return { ok: false, erro: 'WhatsApp não conectado' };
     const jid = telefoneParaJid(telefone);
-    await wa.sock.sendMessage(jid, { text: texto });
-    return { ok: true };
+    let enviada;
+    let timerEnvio = null;
+    try {
+      // O sendMessage também pode pendurar numa sessão instável; limita a
+      // espera para o tick não travar.
+      enviada = await Promise.race([
+        wa.sock.sendMessage(jid, { text: texto }),
+        new Promise((_, reject) => {
+          timerEnvio = setTimeout(() => reject(new Error(`sendMessage não respondeu em ${ACK_TIMEOUT_MS / 1000}s`)), ACK_TIMEOUT_MS);
+        }),
+      ]);
+    } catch (e) {
+      return { ok: false, erro: 'Falha ao enviar pelo WhatsApp: ' + e.message };
+    } finally {
+      if (timerEnvio) clearTimeout(timerEnvio);
+    }
+    const waId = enviada && enviada.key && enviada.key.id;
+    if (!waId) return { ok: false, erro: 'WhatsApp não retornou o ID da mensagem; envio não confirmado' };
+    const ack = await confirmadorAck.aguardar(waId, ACK_TIMEOUT_MS);
+    if (!ack.ok) return { ok: false, erro: ack.erro, waId, confirmado: false };
+    return { ok: true, waId, status: ack.status, confirmado: true };
+  }
+
+  // Envio manual do chat (botão Enviar) pela sessão do robô, com a mesma
+  // exigência de confirmação. Independente de robo.ativo/simular: é o
+  // Fernando enviando na mão pelo servidor, como a tela do chat promete.
+  async function enviarManual(telefone, texto) {
+    if (!somenteDigitos(telefone)) return { ok: false, erro: 'telefone inválido' };
+    if (!String(texto || '').trim()) return { ok: false, erro: 'texto vazio' };
+    const r = await enviarWhatsApp(telefone, texto);
+    if (!r.ok) return { ok: false, erro: r.erro, id: r.waId || '', confirmado: false };
+    return { ok: true, id: r.waId, confirmado: true, status: r.status, via: 'robo' };
   }
 
   // ---------- Avisos e log ----------
@@ -429,7 +558,8 @@ function criarRobo(opcoes) {
     if (!robo.leads[leadId]) {
       robo.leads[leadId] = {
         passo: 0, tentativas: 0, proximoEnvioISO: null, ultimoEnvioISO: null,
-        optOut: false, pausado: false, filtro: {}, entrouEtapaISO: null,
+        optOut: false, pausado: false, falhasEnvio: 0, confirmacaoPendenteWaId: null,
+        filtro: {}, entrouEtapaISO: null,
         variantesUsadas: {}, aguardandoReuniao: false, perguntouReuniaoDeNovo: false,
       };
     }
@@ -444,6 +574,8 @@ function criarRobo(opcoes) {
     if (entry.optOut || entry.pausado) return false;
     entry.passo = 0;
     entry.tentativas = 0;
+    entry.falhasEnvio = 0; // etapa nova (ou avanço) zera as falhas consecutivas
+    entry.confirmacaoPendenteWaId = null;
     entry.entrouEtapaISO = (agora ? new Date(agora) : new Date()).toISOString();
     const offsets = CADENCIA[etapa];
     const base = agora ? new Date(agora) : new Date();
@@ -520,6 +652,66 @@ function criarRobo(opcoes) {
     return { ok: true };
   }
 
+  // Bookkeeping de um envio REAL confirmado pelo WhatsApp: chat, log,
+  // variante, contador e cadência só acontecem aqui, depois do ack.
+  // Também é o caminho da confirmação tardia (ack depois do timeout).
+  function registrarEnvioConfirmado(lead, entry, montada, r, quando, tardio) {
+    const state = getState();
+    const ts = (quando ? new Date(quando) : new Date()).toISOString();
+    state.msgs[lead.id] = state.msgs[lead.id] || [];
+    state.msgs[lead.id].push({
+      ext_id: 'robo-' + (r.waId || Date.now()), wa_id: r.waId || '',
+      wa_status: typeof r.status === 'number' ? r.status : null, confirmado: true,
+      de: 'robo', nome: 'Fernando Mattos', text: montada.texto, ts,
+    });
+    registrarLog(lead, 'enviado', montada.texto,
+      `enviado e confirmado pelo WhatsApp (${montada.acao})` + (tardio ? ' [confirmação tardia, nova tentativa cancelada]' : ''));
+    if (montada.chaveVariante) {
+      msgs.registrarUsoVariante(robo, montada.etapaVariante, montada.chaveVariante, lead.id, ts, dataSP(ts));
+    }
+    entry.falhasEnvio = 0;
+    entry.confirmacaoPendenteWaId = null;
+    entry.pausado = false; // pausa por falhas cai quando a confirmação chega
+    aposEnvio(lead, entry, ts, true);
+    persistState();
+    saveRobo();
+  }
+
+  // Falha ou falta de confirmação: NÃO marca enviado, NÃO conta no limite,
+  // NÃO avança a cadência. Reagenda o mesmo passo para daqui a 15 minutos
+  // (a janela 8h-20h continua valendo nas proteções do próximo tick) e só
+  // pausa o lead após MAX_FALHAS_ENVIO falhas consecutivas, com aviso.
+  // Se o ack chegar depois do timeout e antes da nova tentativa, a
+  // confirmação tardia registra o envio e cancela a repetição, o que
+  // reduz o risco de duplicidade (o timeout de 45s é a mitigação principal).
+  function tratarFalhaEnvio(lead, entry, montada, erro, waId) {
+    entry.falhasEnvio = (entry.falhasEnvio || 0) + 1;
+    const falhas = entry.falhasEnvio;
+    if (waId) {
+      entry.confirmacaoPendenteWaId = waId;
+      confirmadorAck.aoConfirmarTardio(waId, (ack) => {
+        if (entry.confirmacaoPendenteWaId !== waId) return; // nova tentativa já assumiu
+        registrarEnvioConfirmado(lead, entry, montada, { waId, status: ack.status }, new Date(), true);
+      });
+    }
+    if (falhas >= MAX_FALHAS_ENVIO) {
+      entry.pausado = true;
+      entry.proximoEnvioISO = null;
+      adicionarAviso('erro-envio', lead.id,
+        `Falha ao enviar para ${lead.nome} ${falhas} vezes seguidas sem confirmação do WhatsApp (${erro}). Robô pausado neste lead; confira a conexão do WhatsApp.`);
+      registrarLog(lead, 'falha-envio', montada.texto,
+        `falha ${falhas}/${MAX_FALHAS_ENVIO} sem confirmação: ${erro}; lead pausado`);
+      saveRobo();
+      return { enviado: false, motivo: 'falha-envio: ' + erro, falhasEnvio: falhas, reagendado: false };
+    }
+    const retry = new Date(Date.now() + RETRY_FALHA_MS);
+    entry.proximoEnvioISO = retry.toISOString();
+    registrarLog(lead, 'falha-envio', montada.texto,
+      `falha ${falhas}/${MAX_FALHAS_ENVIO} sem confirmação: ${erro}; nova tentativa automática em 15 minutos`);
+    saveRobo();
+    return { enviado: false, motivo: 'falha-envio: ' + erro, falhasEnvio: falhas, reagendado: true, proximoEnvioISO: entry.proximoEnvioISO };
+  }
+
   // ---------- Envio de um passo (real ou simulado) ----------
   async function enviarPasso(lead, entry, montada, agora) {
     const hoje = dataSP(agora);
@@ -541,27 +733,17 @@ function criarRobo(opcoes) {
       saveRobo();
       return { enviado: true, simulado: true, texto: montada.texto };
     }
-    try {
-      const r = await enviarWhatsApp(lead.telefone, montada.texto);
-      if (!r.ok) throw new Error(r.erro || 'falha no envio');
-    } catch (e) {
-      // Pausa automática se um envio falhar.
-      robo.ativo = false;
-      adicionarAviso('erro-envio', lead.id, `Falha ao enviar para ${lead.nome}: ${e.message}. Robô pausado automaticamente.`);
-      registrarLog(lead, 'erro-envio', montada.texto, 'falha: ' + e.message);
-      saveRobo();
-      return { enviado: false, motivo: 'falha no envio: ' + e.message };
+    // Nova tentativa assumindo: uma confirmação tardia da tentativa
+    // anterior não pode mais registrar o envio por cima desta.
+    entry.confirmacaoPendenteWaId = null;
+    const r = await enviarWhatsApp(lead.telefone, montada.texto);
+    if (!r.ok) {
+      // Sem confirmação não é enviado: reagenda o mesmo passo em 15 min
+      // (ou pausa o lead na 3ª falha seguida). O robô inteiro NÃO pausa.
+      return tratarFalhaEnvio(lead, entry, montada, r.erro || 'falha no envio', r.waId || null);
     }
-    state.msgs[lead.id] = state.msgs[lead.id] || [];
-    state.msgs[lead.id].push({ ext_id: 'robo-' + Date.now(), de: 'robo', nome: 'Fernando Mattos', text: montada.texto, ts: new Date().toISOString() });
-    registrarLog(lead, 'enviado', montada.texto, `enviado (${montada.acao})`);
-    if (montada.chaveVariante) {
-      msgs.registrarUsoVariante(robo, montada.etapaVariante, montada.chaveVariante, lead.id, new Date().toISOString(), hoje);
-    }
-    aposEnvio(lead, entry, agora, true);
-    persistState();
-    saveRobo();
-    return { enviado: true, simulado: false, texto: montada.texto };
+    registrarEnvioConfirmado(lead, entry, montada, r, new Date(), false);
+    return { enviado: true, simulado: false, texto: montada.texto, waId: r.waId, confirmado: true };
   }
 
   // Atualiza contadores e agenda a próxima tentativa (ou avança de etapa).
@@ -617,7 +799,19 @@ function criarRobo(opcoes) {
   }
 
   // ---------- Tick (a cada 60s) ----------
+  let tickEmAndamento = false;
   async function tick(agoraOverride) {
+    // A espera da confirmação pode passar de 60s; sem esta trava o tick
+    // seguinte processaria o mesmo lead de novo e duplicaria o envio.
+    if (tickEmAndamento) return { processados: 0, motivo: 'tick anterior ainda em andamento' };
+    tickEmAndamento = true;
+    try {
+      return await tickInterno(agoraOverride);
+    } finally {
+      tickEmAndamento = false;
+    }
+  }
+  async function tickInterno(agoraOverride) {
     const agora = agoraOverride ? new Date(agoraOverride) : new Date();
     if (!robo.ativo) return { processados: 0, motivo: 'robô desligado' };
     // Watchdog: se o WhatsApp não está conectado e não há tentativa em curso,
@@ -636,7 +830,9 @@ function criarRobo(opcoes) {
     for (const lead of state.leads) {
       const entry = robo.leads[lead.id];
       if (!entry || entry.optOut || entry.pausado || !entry.proximoEnvioISO) continue;
-      if (lead.etapa === 'form' && entry.tentativas === 0 && new Date(entry.proximoEnvioISO).getTime() > agora.getTime()) {
+      // Retry de falha sem confirmação (falhasEnvio > 0) NÃO é puxado:
+      // ele espera os 15 minutos da nova tentativa automática.
+      if (lead.etapa === 'form' && entry.tentativas === 0 && !entry.falhasEnvio && new Date(entry.proximoEnvioISO).getTime() > agora.getTime()) {
         entry.proximoEnvioISO = agora.toISOString();
         puxouPrimeiroContato = true;
       }
@@ -674,14 +870,17 @@ function criarRobo(opcoes) {
         const prox = proximoIntervalo(robo);
         atrasoAcumuladoMs += prox.segundos * 1000;
         saveRobo();
-      } else if (r.motivo && r.motivo.startsWith('falha no envio')) {
-        break; // robô pausado automaticamente; para o tick
+      } else if (r.motivo && r.motivo.startsWith('falha-envio')) {
+        // Sessão instável: para este tick para não queimar falhas dos
+        // outros leads. O passo já foi reagendado em 15 min (ou o lead
+        // pausado na 3ª falha); o robô continua ligado.
+        break;
       } else if (r.motivo === 'limite diário de 20 envios atingido') {
         break;
       } else if (r.motivo === 'WhatsApp desconectado') {
-        robo.ativo = false;
-        adicionarAviso('whatsapp', lead.id, 'WhatsApp desconectou. Robô pausado automaticamente.');
-        saveRobo();
+        // Não pausa o robô: o watchdog reconecta e os leads devidos
+        // tentam de novo nos próximos ticks, sem contar falha (nenhum
+        // envio foi tentado com a sessão caída).
         break;
       }
       // 'fora da janela', 'já enviou hoje' etc.: deixa o proximoEnvio como
@@ -840,7 +1039,7 @@ function criarRobo(opcoes) {
 
   return {
     robo, saveRobo, wa, iniciar, iniciarWhatsApp, tick,
-    agendarEtapa, aoMudarEtapa, processarInbound, simularPasso, status,
+    agendarEtapa, aoMudarEtapa, processarInbound, simularPasso, status, enviarManual,
     adicionarAviso, registrarLog, entradaLead,
     ligar() { robo.ativo = true; saveRobo(); return { ok: true, ativo: true }; },
     pausar() { robo.ativo = false; saveRobo(); return { ok: true, ativo: false }; },
@@ -851,8 +1050,9 @@ function criarRobo(opcoes) {
       dentroJanela, dataSP, podeEnviar, isOptOut, parseFiltro, parseReuniao,
       parseValor, parseObjetivo, parseParcela, CADENCIA, PROXIMA_ETAPA,
       montarMensagemPasso, enviarPasso, LIMITE_DIARIO, telefonesIguais,
+      enviarWhatsApp, enviarManual, confirmadorAck, tratarFalhaEnvio, registrarEnvioConfirmado,
     },
   };
 }
 
-module.exports = { criarRobo, roboPadrao, dentroJanela, dataSP, isOptOut, parseFiltro, parseReuniao, CADENCIA, LIMITE_DIARIO };
+module.exports = { criarRobo, roboPadrao, dentroJanela, dataSP, isOptOut, parseFiltro, parseReuniao, CADENCIA, LIMITE_DIARIO, criarConfirmadorAck, ACK_TIMEOUT_MS, RETRY_FALHA_MS, MAX_FALHAS_ENVIO };
