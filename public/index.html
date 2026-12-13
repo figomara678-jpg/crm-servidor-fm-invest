@@ -912,6 +912,10 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
               <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="robo-simular"> Modo simulação (não envia de verdade)</label>
             </div>
             <div class="fm-note" style="margin-bottom:10px" id="robo-stats">Enviados hoje: — / 20 · Próximo envio: —</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+              <input class="fm-in" style="width:auto" type="datetime-local" id="robo-reagendar-para" aria-label="Novo horário do próximo envio">
+              <button class="fm-btn" id="robo-reagendar">Reagendar próximo envio</button>
+            </div>
             <div class="fm-sec">Avisos recentes</div>
             <div class="robo-lista" id="robo-avisos">—</div>
             <div class="fm-sec">Últimos envios</div>
@@ -3314,8 +3318,13 @@ async function roboCarregar() {
     $('robo-ligar').textContent = rb.ativo ? 'Pausar robô' : 'Ligar robô';
     $('robo-simular').checked = !!rb.simular;
     $('robo-stats').textContent = 'Enviados hoje: ' + (rb.enviadosHoje != null ? rb.enviadosHoje : '—') + ' / ' + (rb.limiteDiario || 20) +
-      ' · Próximo envio: ' + (rb.proximoEnvioISO ? fdata(rb.proximoEnvioISO) + ' ' + fhora(rb.proximoEnvioISO) : '—') +
+      ' · Próximo envio: ' + (rb.proximoEnvioISO ? fdata(rb.proximoEnvioISO) + ' ' + fhora(rb.proximoEnvioISO) + (rb.proximoLeadNome ? ' para ' + rb.proximoLeadNome : '') : '—') +
       ' · Leads ativos: ' + (rb.leadsAtivos != null ? rb.leadsAtivos : '—');
+    if (rb.proximoEnvioISO && $('robo-reagendar-para') && !$('robo-reagendar-para').value) {
+      const d = new Date(rb.proximoEnvioISO);
+      const pad = (n) => String(n).padStart(2, '0');
+      $('robo-reagendar-para').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
     const av = r.avisos || [];
     $('robo-avisos').innerHTML = av.length ? av.map(a =>
       '<div><small>' + fdata(a.ts) + ' ' + fhora(a.ts) + '</small> · <b>' + esc(a.tipo || 'aviso') + '</b> · ' + esc(a.texto || '') + '</div>').join('')
@@ -3349,6 +3358,18 @@ function bindRobo() {
     } catch (e) { $('robo-simular').checked = roboEstado.simular; toast('Falha: ' + e.message); }
   };
   $('robo-qr-atualizar').onclick = () => roboCarregarQR();
+  $('robo-reagendar').onclick = async () => {
+    const btn = $('robo-reagendar');
+    const valor = $('robo-reagendar-para').value;
+    if (!valor) { toast('Escolha a data e a hora do próximo envio.'); return; }
+    btn.disabled = true;
+    try {
+      const r = await api('/api/robo/reagendar-proximo', { method: 'POST', body: JSON.stringify({ paraISO: new Date(valor).toISOString() }) });
+      toast('Próximo envio reagendado' + (r.leadNome ? ' para ' + r.leadNome : '') + '.');
+      await roboCarregar();
+    } catch (e) { toast('Falha: ' + e.message); }
+    btn.disabled = false;
+  };
 }
 function parseCSV(text) {
   text = text.replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '';
