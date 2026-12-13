@@ -221,13 +221,16 @@ function telefonesIguais(a, b) {
 
 // ---------- Confirmação de envio pelo WhatsApp (ack) ----------
 // O sendMessage do Baileys resolver NÃO prova que o WhatsApp aceitou a
-// mensagem (foi o que aconteceu com o Odair em 2026-12-11: log "enviado"
-// sem a mensagem sair, no meio de desconexões da sessão). A prova é o
-// evento messages.update com status >= 2 (SERVER_ACK; 3=entregue, 4=lida).
-// Este confirmador guarda acks recentes por waId (o ack pode chegar antes
-// de a espera ser registrada, porque o sendMessage pode resolver depois),
-// resolve esperas pendentes e aceita um tratador de confirmação tardia
-// (ack depois do timeout cancela a nova tentativa agendada).
+// mensagem. No Baileys 7.2, messages.update com status >= 2 numa conversa
+// comum normalmente só chega com o recibo de entrega/leitura do aparelho
+// do destinatário; o ack do servidor (SERVER_ACK) não vira messages.update
+// fora de newsletters. Esperar esse evento por 45s fazia o robô tratar
+// como falha uma mensagem aceita pelo servidor só porque o destinatário
+// ainda não tinha recebido, e a nova tentativa podia duplicar a mensagem.
+// A prova correta é o stanza CB:ack,class:message com o mesmo ID e sem
+// erro. Recibos de entrega/leitura continuam aceitos como confirmação
+// secundária. Este confirmador guarda confirmações recentes por waId,
+// resolve esperas pendentes e aceita confirmação tardia.
 function criarConfirmadorAck() {
   const recentes = new Map(); // waId -> { status, ts }
   const pendentes = new Map(); // waId -> { resolve, timer }
@@ -263,16 +266,47 @@ function criarConfirmadorAck() {
       try { handler({ waId, status }); } catch (e) { console.error('[robo] confirmação tardia erro:', e.message); }
     }
   }
+  // Ack bruto do servidor do WhatsApp. Sem erro, é SERVER_ACK (status 2),
+  // mesmo que o aparelho do destinatário ainda não tenha recebido.
+  function registrarAckServidor(waId, erroCodigo) {
+    if (!waId) return;
+    if (erroCodigo) {
+      const p = pendentes.get(waId);
+      if (p) {
+        pendentes.delete(waId);
+        clearTimeout(p.timer);
+        p.resolve({
+          ok: false, waId, status: 0, confirmado: false, incerto: false,
+          erro: `WhatsApp recusou a mensagem no ack do servidor (erro ${erroCodigo})`,
+        });
+      }
+      return;
+    }
+    registrarAck(waId, 2);
+  }
   function aguardar(waId, timeoutMs) {
     const ja = recentes.get(waId);
     if (ja && ja.status >= 2) return Promise.resolve({ ok: true, waId, status: ja.status, confirmado: true });
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         pendentes.delete(waId);
-        resolve({ ok: false, waId, confirmado: false, erro: `WhatsApp não confirmou o envio em ${Math.round(timeoutMs / 1000)}s` });
+        resolve({
+          ok: false, waId, confirmado: false, incerto: true,
+          erro: `WhatsApp não confirmou o aceite pelo servidor em ${Math.round(timeoutMs / 1000)}s`,
+        });
       }, timeoutMs);
       pendentes.set(waId, { resolve, timer });
     });
+  }
+  // Cancela uma espera quando o próprio sendMessage falha antes do ack.
+  // Uma confirmação que ainda chegar depois fica em recentes e pode ser
+  // aproveitada pelo tratador tardio.
+  function cancelar(waId, erro, incerto) {
+    const p = pendentes.get(waId);
+    if (!p) return;
+    pendentes.delete(waId);
+    clearTimeout(p.timer);
+    p.resolve({ ok: false, waId, confirmado: false, incerto: Boolean(incerto), erro });
   }
   // Desconexão durante a espera: falha todas as esperas pendentes na hora,
   // em vez de deixar cada envio pendurado até o timeout. Os tratadores
@@ -282,7 +316,7 @@ function criarConfirmadorAck() {
     for (const [waId, p] of [...pendentes]) {
       pendentes.delete(waId);
       clearTimeout(p.timer);
-      p.resolve({ ok: false, waId, confirmado: false, erro: motivo });
+      p.resolve({ ok: false, waId, confirmado: false, incerto: true, erro: motivo });
     }
   }
   function aoConfirmarTardio(waId, handler) {
@@ -293,7 +327,7 @@ function criarConfirmadorAck() {
     }
     tardios.set(waId, handler);
   }
-  return { registrarAck, aguardar, falharPendentes, aoConfirmarTardio, _tamanhos: () => ({ recentes: recentes.size, pendentes: pendentes.size, tardios: tardios.size }) };
+  return { registrarAck, registrarAckServidor, aguardar, cancelar, falharPendentes, aoConfirmarTardio, _tamanhos: () => ({ recentes: recentes.size, pendentes: pendentes.size, tardios: tardios.size }) };
 }
 
 // ---------- Estado robo.json ----------
@@ -354,6 +388,20 @@ function criarRobo(opcoes) {
   // ---------- WhatsApp Web (Baileys) ----------
   const wa = { sock: null, conectado: false, numero: '', qr: null, qrTexto: '', conectando: false, tentativasReconexao: 0, ultimoAvisoDesconexao: 0 };
   const confirmadorAck = criarConfirmadorAck();
+  // IDs das mensagens que o próprio servidor enviou. O Baileys emite essas
+  // mensagens de volta em messages.upsert com fromMe=true; sem este registro
+  // elas eram confundidas com mensagem manual do celular, poluíam o chat
+  // como manual-fone e pausavam a cadência antes da confirmação.
+  const enviosProprios = new Map(); // waId -> ts
+  function registrarEnvioProprio(waId) {
+    if (!waId) return;
+    const limite = Date.now() - 30 * 60 * 1000;
+    for (const [id, ts] of enviosProprios) if (ts < limite) enviosProprios.delete(id);
+    enviosProprios.set(waId, Date.now());
+  }
+  function ehEnvioProprio(waId) {
+    return Boolean(waId && enviosProprios.has(waId));
+  }
   function waNumero() {
     if (!wa.sock || !wa.sock.user) return '';
     return String(wa.sock.user.id || '').split(':')[0].split('@')[0];
@@ -426,9 +474,18 @@ function criarRobo(opcoes) {
           saveRobo();
         }
       });
-      // Confirmação de envio: messages.update com status >= 2 (SERVER_ACK)
-      // é a prova de que o WhatsApp aceitou a mensagem. Um listener por
-      // socket, resolvendo as esperas do confirmador pelo waId.
+      // Confirmação principal: ack bruto do servidor do WhatsApp. No
+      // Baileys 7.2 esse ack não vira messages.update SERVER_ACK em
+      // conversa comum, então ele precisa ser ouvido no socket bruto.
+      if (sock.ws && typeof sock.ws.on === 'function') {
+        sock.ws.on('CB:ack,class:message', (node) => {
+          const attrs = (node && node.attrs) || {};
+          if (attrs.id && !attrs.edit) {
+            confirmadorAck.registrarAckServidor(attrs.id, attrs.error || null);
+          }
+        });
+      }
+      // Confirmação secundária: recibo de entrega/leitura do destinatário.
       sock.ev.on('messages.update', (updates) => {
         for (const u of updates || []) {
           const waId = u && u.key && u.key.id;
@@ -449,6 +506,8 @@ function criarRobo(opcoes) {
   }
   async function processarInboundBaileys(m) {
     if (!m || m.key.remoteJid === 'status@broadcast') return;
+    // Eco da mensagem enviada por este servidor, não mensagem do celular.
+    if (m.key.fromMe && ehEnvioProprio(m.key.id)) return;
     const texto = (m.message && (m.message.conversation || (m.message.extendedTextMessage && m.message.extendedTextMessage.text))) || '';
     if (!texto) return;
     const telefone = String(m.key.remoteJid || '').split('@')[0];
@@ -491,44 +550,92 @@ function criarRobo(opcoes) {
     persistState();
     saveRobo();
   }
-  // Envia e SÓ retorna ok com a confirmação do WhatsApp (messages.update
-  // status >= 2). Timeout, erro, status 0 ou desconexão durante a espera
-  // retornam ok:false com o motivo (e o waId, quando existir, para a
-  // confirmação tardia poder cancelar a nova tentativa).
+  // Envia e SÓ retorna ok quando o servidor do WhatsApp confirma o aceite
+  // pelo ack bruto, ou quando chega recibo de entrega/leitura. Timeout e
+  // desconexão durante a espera são incertos: a mensagem pode ter sido
+  // aceita, então quem chama não deve repetir automaticamente.
   async function enviarWhatsApp(telefone, texto) {
-    if (!wa.sock || !wa.conectado) return { ok: false, erro: 'WhatsApp não conectado' };
+    if (!wa.sock || !wa.conectado) return { ok: false, erro: 'WhatsApp não conectado', incerto: false };
     const jid = telefoneParaJid(telefone);
+    const waId = Baileys && typeof Baileys.generateMessageIDV2 === 'function'
+      ? Baileys.generateMessageIDV2(wa.sock.user && wa.sock.user.id)
+      : null;
+    if (!waId) return { ok: false, erro: 'Não foi possível gerar o ID da mensagem; envio não tentado', incerto: false };
+
+    registrarEnvioProprio(waId);
+    // Registra a espera antes de enviar para não perder um ack rápido.
+    const ackPromise = confirmadorAck.aguardar(waId, ACK_TIMEOUT_MS);
+    let ackResultado = null;
+    ackPromise.then((r) => { ackResultado = r; });
     let enviada;
     let timerEnvio = null;
     try {
-      // O sendMessage também pode pendurar numa sessão instável; limita a
-      // espera para o tick não travar.
       enviada = await Promise.race([
-        wa.sock.sendMessage(jid, { text: texto }),
+        wa.sock.sendMessage(jid, { text: texto }, { messageId: waId }),
         new Promise((_, reject) => {
           timerEnvio = setTimeout(() => reject(new Error(`sendMessage não respondeu em ${ACK_TIMEOUT_MS / 1000}s`)), ACK_TIMEOUT_MS);
         }),
       ]);
     } catch (e) {
-      return { ok: false, erro: 'Falha ao enviar pelo WhatsApp: ' + e.message };
+      if (ackResultado && ackResultado.ok) {
+        return { ok: true, waId, status: ackResultado.status, confirmado: true };
+      }
+      const incerto = /não respondeu/.test(e.message);
+      confirmadorAck.cancelar(waId, 'Falha ao enviar pelo WhatsApp: ' + e.message, incerto);
+      return { ok: false, erro: 'Falha ao enviar pelo WhatsApp: ' + e.message, waId, confirmado: false, incerto };
     } finally {
       if (timerEnvio) clearTimeout(timerEnvio);
     }
-    const waId = enviada && enviada.key && enviada.key.id;
-    if (!waId) return { ok: false, erro: 'WhatsApp não retornou o ID da mensagem; envio não confirmado' };
-    const ack = await confirmadorAck.aguardar(waId, ACK_TIMEOUT_MS);
-    if (!ack.ok) return { ok: false, erro: ack.erro, waId, confirmado: false };
+    const idRetornado = enviada && enviada.key && enviada.key.id;
+    if (idRetornado && idRetornado !== waId) {
+      registrarEnvioProprio(idRetornado);
+      confirmadorAck.cancelar(waId, 'ID retornado diferente do ID enviado', false);
+      const ackRetornado = await confirmadorAck.aguardar(idRetornado, ACK_TIMEOUT_MS);
+      if (!ackRetornado.ok) {
+        return { ok: false, erro: ackRetornado.erro, waId: idRetornado, confirmado: false, incerto: Boolean(ackRetornado.incerto) };
+      }
+      return { ok: true, waId: idRetornado, status: ackRetornado.status, confirmado: true };
+    }
+    const ack = await ackPromise;
+    if (!ack.ok) return { ok: false, erro: ack.erro, waId, confirmado: false, incerto: Boolean(ack.incerto) };
     return { ok: true, waId, status: ack.status, confirmado: true };
   }
 
   // Envio manual do chat (botão Enviar) pela sessão do robô, com a mesma
   // exigência de confirmação. Independente de robo.ativo/simular: é o
   // Fernando enviando na mão pelo servidor, como a tela do chat promete.
+  // Como o eco desse envio é suprimido pelo ID, a pausa da cadência que
+  // antes acontecia pelo manual-fone é feita aqui explicitamente.
+  function pausarCadenciaPorEnvioManual(telefone, texto, resultado) {
+    const state = getState();
+    const lead = state.leads.find((l) => telefonesIguais(l.telefone, telefone));
+    if (!lead) return;
+    const agora = new Date();
+    lead.atualizado = agora.toISOString();
+    lead.historico = lead.historico || [];
+    lead.historico.push({ ts: agora.toISOString(), texto: 'Fernando enviou mensagem manual pelo CRM; robô pausado neste lead.' });
+    entradaLead(lead.id).proximoEnvioISO = null;
+    registrarLog(lead, 'manual-servidor', texto, resultado);
+    persistState();
+    saveRobo();
+  }
   async function enviarManual(telefone, texto) {
     if (!somenteDigitos(telefone)) return { ok: false, erro: 'telefone inválido' };
     if (!String(texto || '').trim()) return { ok: false, erro: 'texto vazio' };
     const r = await enviarWhatsApp(telefone, texto);
-    if (!r.ok) return { ok: false, erro: r.erro, id: r.waId || '', confirmado: false };
+    if (!r.ok) {
+      if (r.incerto) {
+        pausarCadenciaPorEnvioManual(telefone, texto, 'envio manual incerto sem confirmação do servidor; robô pausado neste lead');
+      }
+      return {
+        ok: false,
+        erro: r.incerto
+          ? `${r.erro}. Confira a conversa no celular antes de reenviar, para não duplicar.`
+          : r.erro,
+        id: r.waId || '', confirmado: false, incerto: Boolean(r.incerto),
+      };
+    }
+    pausarCadenciaPorEnvioManual(telefone, texto, 'mensagem manual aceita e confirmada pelo servidor do WhatsApp; robô pausado neste lead');
     return { ok: true, id: r.waId, confirmado: true, status: r.status, via: 'robo' };
   }
 
@@ -665,7 +772,7 @@ function criarRobo(opcoes) {
       de: 'robo', nome: 'Fernando Mattos', text: montada.texto, ts,
     });
     registrarLog(lead, 'enviado', montada.texto,
-      `enviado e confirmado pelo WhatsApp (${montada.acao})` + (tardio ? ' [confirmação tardia, nova tentativa cancelada]' : ''));
+      `aceito e confirmado pelo servidor do WhatsApp (${montada.acao})` + (tardio ? ' [confirmação tardia]' : ''));
     if (montada.chaveVariante) {
       msgs.registrarUsoVariante(robo, montada.etapaVariante, montada.chaveVariante, lead.id, ts, dataSP(ts));
     }
@@ -677,22 +784,33 @@ function criarRobo(opcoes) {
     saveRobo();
   }
 
-  // Falha ou falta de confirmação: NÃO marca enviado, NÃO conta no limite,
-  // NÃO avança a cadência. Reagenda o mesmo passo para daqui a 15 minutos
-  // (a janela 8h-20h continua valendo nas proteções do próximo tick) e só
-  // pausa o lead após MAX_FALHAS_ENVIO falhas consecutivas, com aviso.
-  // Se o ack chegar depois do timeout e antes da nova tentativa, a
-  // confirmação tardia registra o envio e cancela a repetição, o que
-  // reduz o risco de duplicidade (o timeout de 45s é a mitigação principal).
-  function tratarFalhaEnvio(lead, entry, montada, erro, waId) {
+  // Falha definitiva: NÃO marca enviado, NÃO conta no limite, NÃO avança a
+  // cadência e reagenda o mesmo passo para daqui a 15 minutos, pausando o
+  // lead após MAX_FALHAS_ENVIO falhas consecutivas.
+  // Falha incerta, como timeout do ack: a mensagem pode ter sido aceita.
+  // Nesse caso não há nova tentativa automática, para não duplicar. O lead
+  // pausa, Fernando confere a conversa no celular e uma confirmação tardia
+  // ainda registra o envio e despausa o lead.
+  function tratarFalhaEnvio(lead, entry, montada, erro, waId, opcoes) {
+    const incerto = Boolean(opcoes && opcoes.incerto);
     entry.falhasEnvio = (entry.falhasEnvio || 0) + 1;
     const falhas = entry.falhasEnvio;
     if (waId) {
       entry.confirmacaoPendenteWaId = waId;
       confirmadorAck.aoConfirmarTardio(waId, (ack) => {
-        if (entry.confirmacaoPendenteWaId !== waId) return; // nova tentativa já assumiu
+        if (entry.confirmacaoPendenteWaId !== waId) return;
         registrarEnvioConfirmado(lead, entry, montada, { waId, status: ack.status }, new Date(), true);
       });
+    }
+    if (incerto) {
+      entry.pausado = true;
+      entry.proximoEnvioISO = null;
+      adicionarAviso('erro-envio', lead.id,
+        `Envio para ${lead.nome} ficou sem confirmação do servidor do WhatsApp (${erro}). Robô pausado neste lead e sem nova tentativa automática para não duplicar; confira a conversa no celular antes de reenviar.`);
+      registrarLog(lead, 'falha-envio', montada.texto,
+        `envio incerto sem confirmação: ${erro}; lead pausado, sem nova tentativa automática`);
+      saveRobo();
+      return { enviado: false, motivo: 'falha-envio-incerta: ' + erro, falhasEnvio: falhas, reagendado: false, incerto: true };
     }
     if (falhas >= MAX_FALHAS_ENVIO) {
       entry.pausado = true;
@@ -738,9 +856,9 @@ function criarRobo(opcoes) {
     entry.confirmacaoPendenteWaId = null;
     const r = await enviarWhatsApp(lead.telefone, montada.texto);
     if (!r.ok) {
-      // Sem confirmação não é enviado: reagenda o mesmo passo em 15 min
-      // (ou pausa o lead na 3ª falha seguida). O robô inteiro NÃO pausa.
-      return tratarFalhaEnvio(lead, entry, montada, r.erro || 'falha no envio', r.waId || null);
+      // Falha definitiva reagenda em 15 min. Falha incerta pausa o lead
+      // sem repetir, porque a mensagem pode já ter sido aceita.
+      return tratarFalhaEnvio(lead, entry, montada, r.erro || 'falha no envio', r.waId || null, { incerto: Boolean(r.incerto) });
     }
     registrarEnvioConfirmado(lead, entry, montada, r, new Date(), false);
     return { enviado: true, simulado: false, texto: montada.texto, waId: r.waId, confirmado: true };
@@ -1051,6 +1169,7 @@ function criarRobo(opcoes) {
       parseValor, parseObjetivo, parseParcela, CADENCIA, PROXIMA_ETAPA,
       montarMensagemPasso, enviarPasso, LIMITE_DIARIO, telefonesIguais,
       enviarWhatsApp, enviarManual, confirmadorAck, tratarFalhaEnvio, registrarEnvioConfirmado,
+      processarInboundBaileys, ehEnvioProprio,
     },
   };
 }
