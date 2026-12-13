@@ -1119,16 +1119,48 @@ function criarRobo(opcoes) {
     };
   }
 
-  // ---------- Status ----------
+  // ---------- Status e reagendamento ----------
+  function proximoEnvioAgendado() {
+    let escolhido = null;
+    for (const [id, e] of Object.entries(robo.leads)) {
+      if (e.optOut || e.pausado || !e.proximoEnvioISO) continue;
+      if (!escolhido || e.proximoEnvioISO < escolhido.entry.proximoEnvioISO) {
+        escolhido = { id, entry: e };
+      }
+    }
+    if (!escolhido) return null;
+    const lead = getState().leads.find((l) => l.id === escolhido.id);
+    return { ...escolhido, lead: lead || null };
+  }
+  function reagendarProximoEnvio(paraISO, agoraOverride) {
+    const agora = agoraOverride ? new Date(agoraOverride) : new Date();
+    const para = new Date(paraISO);
+    if (!paraISO || Number.isNaN(para.getTime())) return { ok: false, erro: 'data e hora inválidas' };
+    if (para.getTime() <= agora.getTime()) return { ok: false, erro: 'o novo horário precisa estar no futuro' };
+    if (!dentroJanela(para)) return { ok: false, erro: 'o novo horário precisa estar entre 8h e 20h' };
+    const proximo = proximoEnvioAgendado();
+    if (!proximo) return { ok: false, erro: 'não há próximo envio agendado' };
+    const anteriorISO = proximo.entry.proximoEnvioISO;
+    proximo.entry.proximoEnvioISO = para.toISOString();
+    saveRobo();
+    return {
+      ok: true,
+      leadId: proximo.id,
+      leadNome: proximo.lead ? proximo.lead.nome : '',
+      anteriorISO,
+      proximoEnvioISO: proximo.entry.proximoEnvioISO,
+    };
+  }
   function status(agora) {
     resetContadorSeVirouDia(agora);
     let leadsAtivos = 0;
-    let proximoEnvioISO = null;
-    for (const [id, e] of Object.entries(robo.leads)) {
+    for (const e of Object.values(robo.leads)) {
       if (e.optOut || e.pausado || !e.proximoEnvioISO) continue;
       leadsAtivos += 1;
-      if (!proximoEnvioISO || e.proximoEnvioISO < proximoEnvioISO) proximoEnvioISO = e.proximoEnvioISO;
     }
+    const proximo = proximoEnvioAgendado();
+    const proximoEnvioISO = proximo ? proximo.entry.proximoEnvioISO : null;
+    const proximoLeadNome = proximo && proximo.lead ? proximo.lead.nome : '';
     const variantesRegistradas = Object.values(robo.variantesUsadasGlobal || {})
       .reduce((acc, porEtapa) => acc + Object.keys(porEtapa || {}).length, 0);
     return {
@@ -1138,7 +1170,7 @@ function criarRobo(opcoes) {
         conectado: wa.conectado, numero: wa.numero || '',
         qrDisponivel: Boolean(wa.qr),
         enviadosHoje: robo.enviadosHoje.total, limiteDiario: LIMITE_DIARIO,
-        leadsAtivos, proximoEnvioISO,
+        leadsAtivos, proximoEnvioISO, proximoLeadNome,
         variantesRegistradas,
       },
       avisos: robo.avisos.slice(-5),
@@ -1157,7 +1189,7 @@ function criarRobo(opcoes) {
 
   return {
     robo, saveRobo, wa, iniciar, iniciarWhatsApp, tick,
-    agendarEtapa, aoMudarEtapa, processarInbound, simularPasso, status, enviarManual,
+    agendarEtapa, aoMudarEtapa, processarInbound, simularPasso, status, enviarManual, reagendarProximoEnvio,
     adicionarAviso, registrarLog, entradaLead,
     ligar() { robo.ativo = true; saveRobo(); return { ok: true, ativo: true }; },
     pausar() { robo.ativo = false; saveRobo(); return { ok: true, ativo: false }; },

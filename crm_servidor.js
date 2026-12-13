@@ -659,6 +659,12 @@ const server = http.createServer(async (req, res) => {
     if (typeof b.simular !== 'boolean') return send(res, 400, { ok: false, erro: 'simular deve ser true ou false' });
     return send(res, 200, robo.setSimular(b.simular));
   }
+  if (p === '/api/robo/reagendar-proximo' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    const r = robo.reagendarProximoEnvio(b.paraISO);
+    return send(res, r.ok ? 200 : 400, r);
+  }
   if (p === '/api/robo/teste' && req.method === 'POST') {
     if (!requireSession(req, res)) return;
     const b = await readBody(req);
