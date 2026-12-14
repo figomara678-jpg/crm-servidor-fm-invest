@@ -525,12 +525,25 @@ function dataFechamentoRecebimento(recebimento, calendario) {
 // Visão geral dos fechamentos: todos os fechamentos quinzenais de comissão e
 // de incentivo, passados e futuros, com as vendas que compõem cada um.
 // Retida aguardando faturamento e canceladas ficam fora, porque ainda não
-// são fechamento. Recebido sem data cai num grupo próprio, sem inventar data.
+// são fechamento. Recebido sem data cai num grupo próprio, sem inventar data,
+// mas entra nos totais gerais: o universo é um só, então total geral é
+// exatamente recebido mais a receber mais previsto, sem sobreposição.
+// Próximo fechamento é o primeiro fechamento de hoje em diante com linha
+// aberta. Fechamento passado com linha a receber é pendência de conferência,
+// provavelmente relatório faltante, nunca o próximo.
 function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
   const hoje = hojeISO || new Date().toISOString().slice(0, 10);
   const cfg = normalizarConfigComissoes(config);
   const vendaPorId = new Map((vendas || []).map((v) => [v.id, v]));
-  const soma = (lista) => arredondar(lista.reduce((t, r) => t + Number(r.valor || 0), 0));
+  // Soma em centavos para as identidades de total fecharem ao centavo.
+  const soma = (lista) => lista.reduce((t, r) => t + Math.round(Number(r.valor || 0) * 100), 0) / 100;
+  // Cada linha cai em exatamente um balde de status.
+  const balde = (r) => (r.status === 'recebida' ? 'recebido' : r.status === 'a-receber' ? 'aReceber' : 'previsto');
+  const porStatus = (lista) => ({
+    recebido: soma(lista.filter((r) => balde(r) === 'recebido')),
+    aReceber: soma(lista.filter((r) => balde(r) === 'aReceber')),
+    previsto: soma(lista.filter((r) => balde(r) === 'previsto')),
+  });
   const porTipo = (lista) => ({
     comissao: soma(lista.filter((r) => r.tipo === 'comissao')),
     incentivo: soma(lista.filter((r) => r.tipo === 'incentivo' || r.tipo === 'bonus')),
@@ -561,44 +574,70 @@ function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
   const fechamentos = [...grupos.values()].map((g) => {
     const itens = g.itens.slice().sort((a, b) =>
       String(a.cliente).localeCompare(String(b.cliente)) || String(a.tipo).localeCompare(String(b.tipo)));
-    const status = itens.some((i) => i.status === 'a-receber') ? 'a-receber'
-      : itens.some((i) => i.status === 'prevista') ? 'prevista' : 'recebida';
+    const statusValores = porStatus(itens);
+    const baldesComValor = Object.entries(statusValores).filter(([, v]) => v > 0).map(([k]) => k);
+    // Status do fechamento derivado das linhas, sem duplicar valor: um balde
+    // só vira o status dele, mais de um vira parcial, e os subtotais por
+    // status acompanham para a conta fechar linha a linha.
+    const status = baldesComValor.length > 1 ? 'parcial'
+      : baldesComValor[0] === 'aReceber' ? 'a-receber'
+        : baldesComValor[0] === 'previsto' ? 'prevista' : 'recebida';
+    const pendenciaConferencia = Boolean(g.dataFechamento && g.dataFechamento < hoje && statusValores.aReceber > 0);
     return {
-      ...g, itens, status, proximo: false,
-      total: soma(itens), ...porTipo(itens),
+      ...g, itens, status, proximo: false, pendenciaConferencia,
+      total: soma(itens), ...porTipo(itens), ...statusValores,
       quantidadeItens: itens.length,
       quantidadeVendas: new Set(itens.map((i) => i.vendaId)).size,
     };
   });
-  // Abertos primeiro, do mais próximo ou vencido para os futuros; depois os
-  // já recebidos, do mais recente para os mais antigos. Sem data vai ao fim.
-  const abertos = fechamentos.filter((f) => f.status !== 'recebida' && f.dataFechamento)
-    .sort((a, b) => a.dataFechamento.localeCompare(b.dataFechamento));
-  const recebidos = fechamentos.filter((f) => f.status === 'recebida' && f.dataFechamento)
+  const aberto = (f) => f.aReceber > 0 || f.previsto > 0;
+  const porDataAsc = (a, b) => a.dataFechamento.localeCompare(b.dataFechamento)
+    || String(a.dataCredito).localeCompare(String(b.dataCredito))
+    || a.categoria.localeCompare(b.categoria);
+  // Próximo é o primeiro fechamento de hoje em diante com linha aberta.
+  const futuros = fechamentos.filter((f) => f.dataFechamento && f.dataFechamento >= hoje && aberto(f))
+    .sort(porDataAsc);
+  const proximo = futuros.length ? futuros[0] : null;
+  if (proximo) proximo.proximo = true;
+  // Passado com linha a receber é pendência de conferência, seção própria.
+  const pendencias = fechamentos.filter((f) => f.pendenciaConferencia).sort(porDataAsc);
+  // Passado ainda aberto só com linha prevista está aguardando o crédito.
+  const aguardandoCredito = fechamentos.filter((f) =>
+    f.dataFechamento && f.dataFechamento < hoje && aberto(f) && !f.pendenciaConferencia).sort(porDataAsc);
+  const recebidos = fechamentos.filter((f) => f.dataFechamento && !aberto(f))
     .sort((a, b) => b.dataFechamento.localeCompare(a.dataFechamento));
   const semData = fechamentos.filter((f) => !f.dataFechamento);
-  if (abertos.length) abertos[0].proximo = true;
-  const ordenados = [...abertos, ...recebidos, ...semData];
-  const comData = fechamentos.filter((f) => f.dataFechamento);
-  const totalPorStatus = (status) => soma(elegiveis.filter((r) => r.status === status));
+  const ordenados = [...futuros, ...pendencias, ...aguardandoCredito, ...recebidos, ...semData];
+  const todosItens = fechamentos.flatMap((f) => f.itens);
+  const statusGerais = porStatus(todosItens);
   return {
     fechamentos: ordenados,
-    proximoFechamento: abertos.length ? {
-      id: abertos[0].id, categoria: abertos[0].categoria,
-      dataFechamento: abertos[0].dataFechamento, dataCredito: abertos[0].dataCredito,
-      status: abertos[0].status, total: abertos[0].total,
-      comissao: abertos[0].comissao, incentivo: abertos[0].incentivo, retida: abertos[0].retida,
-      quantidadeVendas: abertos[0].quantidadeVendas,
+    proximoFechamento: proximo ? {
+      id: proximo.id, categoria: proximo.categoria,
+      dataFechamento: proximo.dataFechamento, dataCredito: proximo.dataCredito,
+      status: proximo.status, total: proximo.total,
+      comissao: proximo.comissao, incentivo: proximo.incentivo, retida: proximo.retida,
+      recebido: proximo.recebido, aReceber: proximo.aReceber, previsto: proximo.previsto,
+      quantidadeVendas: proximo.quantidadeVendas,
     } : null,
+    pendenciasConferencia: {
+      quantidadeFechamentos: pendencias.length,
+      totalAReceber: soma(pendencias.flatMap((f) => f.itens.filter((i) => balde(i) === 'aReceber'))),
+      fechamentos: pendencias.map((f) => ({
+        id: f.id, categoria: f.categoria, dataFechamento: f.dataFechamento,
+        dataCredito: f.dataCredito, total: f.total, aReceber: f.aReceber,
+        quantidadeVendas: f.quantidadeVendas,
+      })),
+    },
     totaisGerais: {
-      total: soma(comData.flatMap((f) => f.itens)),
-      ...porTipo(comData.flatMap((f) => f.itens)),
-      recebido: totalPorStatus('recebida'),
-      aReceber: totalPorStatus('a-receber'),
-      previsto: totalPorStatus('prevista'),
-      quantidadeFechamentos: comData.length,
-      quantidadeVendas: new Set(comData.flatMap((f) => f.itens.map((i) => i.vendaId))).size,
+      total: soma(todosItens),
+      ...porTipo(todosItens),
+      ...statusGerais,
+      quantidadeFechamentos: fechamentos.length,
+      quantidadeVendas: new Set(todosItens.map((i) => i.vendaId)).size,
       totalSemData: soma(semData.flatMap((f) => f.itens)),
+      pendenciaConferencia: soma(pendencias.flatMap((f) => f.itens.filter((i) => balde(i) === 'aReceber'))),
+      quantidadePendenciasConferencia: pendencias.length,
       retidaAguardandoFaturamento: soma((recebimentos || []).filter((r) => r.status === 'retida')),
       hoje,
     },
@@ -627,6 +666,7 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
   return {
     fechamentos: geralFechamentos.fechamentos,
     proximoFechamento: geralFechamentos.proximoFechamento,
+    pendenciasConferencia: geralFechamentos.pendenciasConferencia,
     totaisGeraisFechamentos: geralFechamentos.totaisGerais,
     mesAtual: detalheMes(mesAtual),
     proximos3Meses: proximosMeses.map(detalheMes),
