@@ -880,9 +880,26 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
     retida: soma(lista.filter((r) => r.tipo === 'retida')),
     bonus: soma(lista.filter((r) => r.tipo === 'bonus')),
   });
+  // Mês do painel é mês de crédito, separado em três baldes que não se
+  // misturam: crédito previsto ainda por cair no mês, já creditado no mês e
+  // pendência antiga com data de crédito no mês mas relatório já passado ou
+  // crédito vencido sem recebimento. Antes tudo que estava aberto com data
+  // no mês somava junto, então dezembro mostrava R$ 4.127,41 misturando
+  // pendência antiga com os R$ 3.438,61 do relatório mensal de 21/12.
   const detalheMes = (mes) => {
-    const lista = abertos.filter((r) => r.data && r.data.slice(0, 7) === mes);
-    return { mes, total: soma(lista), ...porTipo(lista) };
+    const noMes = (r) => r.data && r.data.slice(0, 7) === mes;
+    const pendenciaAntiga = (r) => {
+      const relatorio = r.dataRelatorio || r.dataFechamento || null;
+      return r.data < hoje || (r.status === 'a-receber' && relatorio && relatorio < hoje);
+    };
+    const lista = abertos.filter((r) => noMes(r) && !pendenciaAntiga(r));
+    const pendencias = abertos.filter((r) => noMes(r) && pendenciaAntiga(r));
+    const creditados = (recebimentos || []).filter((r) => r.status === 'recebida' && noMes(r));
+    return {
+      mes, total: soma(lista), ...porTipo(lista),
+      recebidoMes: soma(creditados),
+      pendenciaAntiga: soma(pendencias),
+    };
   };
   const recebidos = (recebimentos || []).filter((r) => r.status === 'recebida');
   const geralFechamentos = agruparFechamentos(recebimentos, vendas, hoje, config);

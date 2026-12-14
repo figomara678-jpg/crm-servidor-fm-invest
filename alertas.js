@@ -73,38 +73,44 @@ function relatoriosProximos(hoje, configComissoes) {
   const anterior = [...todos].reverse().find((r) => r.data < hoje) || null;
   return { proximo, anterior, todos };
 }
-// Valor previsto do relatório: primeiro fechamento aberto das comissões a
-// partir da data do relatório, dentro da janela até o relatório seguinte.
-// Assim o valor vem do sistema de comissões mesmo enquanto a data interna
-// do fechamento ainda está sendo alinhada ao calendário oficial.
-function valorDoRelatorio(relatorio, seguinte, resumo) {
+// Valor aberto do relatório: somente fechamentos cuja data de relatório é
+// exatamente a data cobrada, somando só a parte ainda aberta (a receber mais
+// previsto), nunca a parte já recebida e nunca valor de relatório vizinho.
+// Bug corrigido em 2026-12-14: a janela antiga a partir de 09/12 capturava o
+// fechamento de 21/12 e cobrava R$ 3.438,61 como nota atrasada de 09/12,
+// relatório já recebido. Com a data exata, 09/12 recebido retorna null e o
+// alerta cai no próximo relatório, 21/12, com o valor dele.
+function valorDoRelatorio(relatorio, resumo) {
   if (!relatorio || !resumo || !Array.isArray(resumo.fechamentos)) return null;
-  const limite = seguinte ? somarDias(seguinte.data, 7) : somarDias(relatorio.data, 21);
-  const f = resumo.fechamentos
-    .filter((x) => x.dataFechamento && x.dataFechamento >= relatorio.data && x.dataFechamento < limite
-      && (x.aReceber > 0 || x.previsto > 0))
-    .sort((a, b) => a.dataFechamento.localeCompare(b.dataFechamento))[0];
-  return f ? Math.round(Number(f.total || 0) * 100) / 100 : null;
+  const doRelatorio = resumo.fechamentos.filter((x) =>
+    (x.dataRelatorio || x.dataFechamento) === relatorio.data);
+  if (!doRelatorio.length) return null;
+  const aberto = doRelatorio.reduce((t, x) =>
+    t + Math.round((Number(x.aReceber || 0) + Number(x.previsto || 0)) * 100), 0) / 100;
+  return aberto > 0 ? aberto : null;
 }
 
 function alertaNotaFiscal(state, hoje, resumo) {
   const { proximo, anterior, todos } = relatoriosProximos(hoje, state.comissoes && state.comissoes.config);
   const notas = state.alertas.notasFiscais;
-  // Relatório passado sem nota marcada nos últimos 7 dias vira alerta vencido.
+  const notaEnviada = (r) => Boolean(r && notas[r.data] && notas[r.data].enviadaEm);
+  // Próximo relatório com nota já marcada some e o alerta avança para o
+  // relatório seguinte, sem cobrar de novo o que já foi enviado.
   let alvo = proximo;
+  while (alvo && notaEnviada(alvo)) {
+    const idxAtual = todos.findIndex((r) => r.data === alvo.data && r.tipo === alvo.tipo);
+    alvo = todos[idxAtual + 1] || null;
+  }
   let vencido = false;
-  // Só cobra relatório passado se ainda há fechamento aberto dele. Relatório
-  // já recebido, como o de 09/12 com nota já enviada, não vira falso atraso.
-  if (anterior && diffDias(anterior.data, hoje) <= 7 && !(notas[anterior.data] && notas[anterior.data].enviadaEm)) {
-    const idxAnt = todos.findIndex((r) => r.data === anterior.data && r.tipo === anterior.tipo);
-    if (valorDoRelatorio(anterior, todos[idxAnt + 1] || null, resumo) != null) {
-      alvo = anterior; vencido = true;
-    }
+  // Só cobra relatório passado se o fechamento exato dele ainda está aberto
+  // e sem nota enviada. Relatório já recebido, como o quinzena de 09/12/2026
+  // com crédito em 14/12, não vira falso atraso nem herda valor do próximo.
+  if (anterior && diffDias(anterior.data, hoje) <= 7 && !notaEnviada(anterior)
+    && valorDoRelatorio(anterior, resumo) != null) {
+    alvo = anterior; vencido = true;
   }
   if (!alvo) return null;
-  const idx = todos.findIndex((r) => r.data === alvo.data && r.tipo === alvo.tipo);
-  const seguinte = todos[idx + 1] || null;
-  const enviada = notas[alvo.data] && notas[alvo.data].enviadaEm ? notas[alvo.data] : null;
+  const enviada = notaEnviada(alvo) ? notas[alvo.data] : null;
   const diasPara = diffDias(hoje, alvo.data);
   const urgencia = vencido ? 0 : diasPara === 0 ? 1 : diasPara === 1 ? 2 : 5;
   return {
@@ -117,7 +123,7 @@ function alertaNotaFiscal(state, hoje, resumo) {
     diasPara,
     urgencia,
     oficial: alvo.oficial,
-    valorPrevisto: valorDoRelatorio(alvo, seguinte, resumo),
+    valorPrevisto: valorDoRelatorio(alvo, resumo),
     notaEnviadaEm: enviada ? enviada.enviadaEm : null,
     acao: 'nota-fiscal',
   };
@@ -263,6 +269,6 @@ function atualizarConfig(stateBruto, body) {
 }
 
 module.exports = {
-  CONFIG_PADRAO, normalizarAlertas, relatoriosDoAno, relatoriosProximos,
+  CONFIG_PADRAO, normalizarAlertas, relatoriosDoAno, relatoriosProximos, valorDoRelatorio,
   gerarAlertas, aplicarAcao, atualizarConfig, somarDias, diffDias,
 };
