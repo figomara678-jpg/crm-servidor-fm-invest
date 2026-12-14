@@ -10,16 +10,23 @@
 //   parcela. Total 3,5%.
 // - Móvel: comissão de 1,0% nas parcelas 1, 3 e 5, somando 3,0%, mais
 //   incentivo de 0,5% na 4ª parcela. Total 3,5%, sem parcela 10ª.
-// - Calendário reconciliado em 2026-12-14 com fechamento Servopa de
-//   08/12/2026 e recebimentos de novembro: comissão entra no próximo
-//   fechamento quinzenal, dias 8 e 24, estritamente depois do pagamento do
-//   cliente, com crédito estimado 6 dias depois do fechamento. Exemplo real:
-//   pagamentos de 30/11, 02/12 e 07/12 fecharam em 08/12 e creditaram em 14/12.
+// - Calendário oficial Servopa de emissão do relatório em 2026, enviado por
+//   Fernando em 2026-12-14, sempre de manhã e também dia de enviar a nota
+//   fiscal. Pagamento do cliente até a véspera da emissão entra nesse
+//   relatório, por exemplo pagamento em 16/12 entra no relatório mensal de
+//   21/12/2026. O crédito em conta continua só estimado, usando a defasagem
+//   observada de 6 dias depois do relatório, sem data oficial de crédito.
+// - Para anos sem calendário oficial, como 2027, os dias de relatório são
+//   estimativa editável em REGRAS.diasFechamentoComissao e na configuração,
+//   sempre sinalizados como estimados, nunca como oficiais.
 // - Parcela reduzida Flex: metade do total de 3,5% no fluxo normal, tabela
 //   e incentivo pela metade, e a outra metade retida até o faturamento do
 //   bem. Premissa visível e fácil de ajustar em REGRAS.fatorReduzida.
-// - Incentivo que fecha os 3,5%: 0,5% na 4ª parcela, com fechamento no fim
-//   do mês da parcela. As faixas verde, azul, marrom e preta continuam como
+// - Incentivo que fecha os 3,5%: 0,5% na 4ª parcela, apurado no fim do mês
+//   da parcela e agrupado no relatório mensal oficial seguinte quando esse
+//   relatório existe no calendário de 2026. Sem relatório mensal oficial
+//   seguinte, como na virada para 2027, mantém o fechamento estimado de fim
+//   de mês. As faixas verde, azul, marrom e preta continuam como
 //   botões e metas do Musado e o percentual e a parcela do incentivo são
 //   editáveis por faixa, sem recriar recebimento em 12ª ou 18ª parcela.
 //   Faixa amarela não recebe incentivo.
@@ -50,8 +57,31 @@ const REGRAS = {
     ],
   },
 };
-const VERSAO_REGRAS = 'musado-imovel-sem-2a-incentivo-4a-2026-12-14';
-const VERSAO_REGRAS_ANTERIOR = 'musado-incentivo-4a-2026-12-14';
+// Cronograma Comercial Servopa, calendário de emissão do relatório em 2026,
+// horário manhã. Cada mês tem relatório quinzena e relatório mensal.
+const CALENDARIO_OFICIAL = {
+  2026: {
+    1: { quinzena: 12, mensal: 22 },
+    2: { quinzena: 5, mensal: 20 },
+    3: { quinzena: 10, mensal: 23 },
+    4: { quinzena: 9, mensal: 24 },
+    5: { quinzena: 8, mensal: 21 },
+    6: { quinzena: 10, mensal: 23 },
+    7: { quinzena: 10, mensal: 23 },
+    8: { quinzena: 10, mensal: 21 },
+    9: { quinzena: 11, mensal: 24 },
+    10: { quinzena: 8, mensal: 22 },
+    11: { quinzena: 11, mensal: 25 },
+    12: { quinzena: 9, mensal: 21 },
+  },
+};
+const VERSAO_REGRAS = 'calendario-oficial-2026-incentivo-4a-2026-12-14';
+const VERSAO_REGRAS_ANTERIOR = 'musado-imovel-sem-2a-incentivo-4a-2026-12-14';
+const VERSOES_REGRAS_INCENTIVO_4A = [
+  VERSAO_REGRAS,
+  VERSAO_REGRAS_ANTERIOR,
+  'musado-incentivo-4a-2026-12-14',
+];
 
 // Faixas do Programa Musado: botões e metas. Incentivo padrão de 0,5% na
 // 4ª parcela em todas, editável por faixa sem recriar 12ª ou 18ª parcela.
@@ -73,7 +103,7 @@ function normalizarConfigComissoes(input) {
   // substituído por 0,5% na 4ª, preservando metas e demais dados da faixa.
   // A versão imediatamente anterior já tinha incentivo na 4ª, então suas
   // edições manuais são preservadas ao migrar só a tabela de imóvel.
-  const regraAtual = cfg.versaoRegras === VERSAO_REGRAS || cfg.versaoRegras === VERSAO_REGRAS_ANTERIOR;
+  const regraAtual = VERSOES_REGRAS_INCENTIVO_4A.includes(cfg.versaoRegras);
   const faixasIn = cfg.faixas && typeof cfg.faixas === 'object' ? cfg.faixas : {};
   const faixas = {};
   for (const f of FAIXAS) {
@@ -101,8 +131,17 @@ function normalizarConfigComissoes(input) {
   const diasFechamento = Array.isArray(calIn.diasFechamentoComissao)
     ? calIn.diasFechamentoComissao.map((d) => Math.round(Number(d))).filter((d) => d >= 1 && d <= 28)
     : [];
+  const diasEstimados = diasFechamento.length
+    ? [...new Set(diasFechamento)].sort((a, b) => a - b)
+    : [...REGRAS.diasFechamentoComissao];
   const calendario = {
-    diasFechamentoComissao: diasFechamento.length ? [...new Set(diasFechamento)].sort((a, b) => a - b) : [...REGRAS.diasFechamentoComissao],
+    // Nome antigo mantido por compatibilidade: estes dias só valem como
+    // estimativa editável em anos sem calendário oficial, como 2027.
+    diasFechamentoComissao: diasEstimados,
+    diasRelatorioEstimado: diasEstimados,
+    calendarioOficial: JSON.parse(JSON.stringify(CALENDARIO_OFICIAL)),
+    anosCalendarioOficial: Object.keys(CALENDARIO_OFICIAL).map(Number),
+    periodoRelatorioOficial: 'manhã',
     diasCreditoAposFechamento: Math.round(numeroValido(calIn.diasCreditoAposFechamento, REGRAS.diasCreditoAposFechamento, 0, 60)),
     diasCreditoAposIncentivo: Math.round(numeroValido(calIn.diasCreditoAposIncentivo, REGRAS.diasCreditoAposIncentivo, 0, 60)),
   };
@@ -171,27 +210,100 @@ function dataPagamentoCliente(venda, parcelaCliente) {
   if (parcelaCliente <= 1) return venda.dataEntrada || venda.dataVenda;
   return somarMeses(venda.dataVenda, parcelaCliente - 1, venda.diaVencimento || undefined);
 }
-// Crédito da comissão: próximo fechamento quinzenal estritamente depois do
-// pagamento do cliente, mais os dias até o crédito em conta.
-function dataCreditoComissao(dataPagamentoISO, calendario) {
-  const d = parseDataISO(dataPagamentoISO);
-  if (!d) return null;
+// Relatórios de um mês: em 2026 valem as datas oficiais quinzena e mensal,
+// de manhã. Em ano sem calendário oficial, os dias configurados são só uma
+// estimativa editável e vêm sinalizados como estimados.
+function relatoriosDoMes(ano, mes, calendario) {
   const cal = calendario || REGRAS;
-  const dias = cal.diasFechamentoComissao || REGRAS.diasFechamentoComissao;
-  const fechamentoMes = dias.find((dia) => dia > d.dia);
-  const fechamento = fechamentoMes
-    ? iso(d.ano, d.mes, fechamentoMes)
-    : somarMeses(dataPagamentoISO, 1, dias[0]);
-  return somarDias(fechamento, cal.diasCreditoAposFechamento ?? REGRAS.diasCreditoAposFechamento);
+  const oficialAno = (cal.calendarioOficial || CALENDARIO_OFICIAL)[ano]
+    || (cal.calendarioOficial || CALENDARIO_OFICIAL)[String(ano)];
+  const oficialMes = oficialAno && (oficialAno[mes] || oficialAno[String(mes)]);
+  if (oficialMes) {
+    return [
+      { data: iso(ano, mes, oficialMes.quinzena), tipoRelatorio: 'quinzena', oficial: true, estimado: false, periodo: 'manhã' },
+      { data: iso(ano, mes, oficialMes.mensal), tipoRelatorio: 'mensal', oficial: true, estimado: false, periodo: 'manhã' },
+    ];
+  }
+  const dias = (cal.diasRelatorioEstimado || cal.diasFechamentoComissao || REGRAS.diasFechamentoComissao)
+    .map((dia) => Math.round(Number(dia))).filter((dia) => dia >= 1 && dia <= 28);
+  const diasValidos = dias.length ? [...new Set(dias)].sort((a, b) => a - b) : [...REGRAS.diasFechamentoComissao];
+  return diasValidos.map((dia, indice) => ({
+    data: iso(ano, mes, dia),
+    tipoRelatorio: indice === diasValidos.length - 1 ? 'mensal' : 'quinzena',
+    oficial: false,
+    estimado: true,
+    periodo: '',
+  }));
 }
-// Crédito do incentivo: fechamento no fim do mês em que a parcela indicada
-// é paga, mais os dias até o crédito.
-function dataCreditoIncentivo(dataPagamentoISO, calendario) {
+function relatorioMensalDoMes(ano, mes, calendario) {
+  return relatoriosDoMes(ano, mes, calendario).find((r) => r.tipoRelatorio === 'mensal') || null;
+}
+// Próximo relatório depois do pagamento do cliente. Como o pagamento até a
+// véspera entra na emissão, a data do relatório precisa ser estritamente
+// posterior ao pagamento: pagar em 16/12 entra em 21/12, pagar em 21/12 só
+// entra no relatório seguinte.
+function proximoRelatorioComissao(dataPagamentoISO, calendario) {
+  const d = parseDataISO(dataPagamentoISO);
+  if (!d) return null;
+  const candidatos = [
+    ...relatoriosDoMes(d.ano, d.mes, calendario),
+    ...relatoriosDoMes(d.mes === 12 ? d.ano + 1 : d.ano, d.mes === 12 ? 1 : d.mes + 1, calendario),
+  ].sort((a, b) => a.data.localeCompare(b.data));
+  return candidatos.find((r) => r.data > dataPagamentoISO) || null;
+}
+function infoRelatorio(relatorio, diasCredito) {
+  if (!relatorio) return null;
+  const dataCreditoEstimado = somarDias(relatorio.data, diasCredito);
+  return {
+    dataRelatorio: relatorio.data,
+    dataFechamento: relatorio.data,
+    dataEnvioNotaFiscal: relatorio.data,
+    tipoRelatorio: relatorio.tipoRelatorio,
+    relatorioOficial: Boolean(relatorio.oficial),
+    relatorioEstimado: Boolean(relatorio.estimado),
+    periodoRelatorio: relatorio.periodo || '',
+    dataCreditoEstimado,
+    data: dataCreditoEstimado,
+  };
+}
+// Comissão: relatório oficial de 2026 ou estimado em ano sem calendário,
+// mais a defasagem observada até o crédito estimado em conta.
+function infoCreditoComissao(dataPagamentoISO, calendario) {
+  const cal = calendario || REGRAS;
+  return infoRelatorio(
+    proximoRelatorioComissao(dataPagamentoISO, cal),
+    cal.diasCreditoAposFechamento ?? REGRAS.diasCreditoAposFechamento);
+}
+function dataCreditoComissao(dataPagamentoISO, calendario) {
+  const info = infoCreditoComissao(dataPagamentoISO, calendario);
+  return info ? info.dataCreditoEstimado : null;
+}
+// Incentivo da 4ª parcela: apurado no fim do mês da parcela e agrupado no
+// relatório mensal oficial seguinte quando ele existe no calendário de
+// 2026. Na virada para ano sem calendário oficial, mantém o fechamento
+// estimado de fim de mês, para não inventar relatório oficial de 2027 nem
+// deslocar os valores reconciliados de janeiro e fevereiro só por estimativa.
+function infoCreditoIncentivo(dataPagamentoISO, calendario) {
   const d = parseDataISO(dataPagamentoISO);
   if (!d) return null;
   const cal = calendario || REGRAS;
+  const anoSeguinte = d.mes === 12 ? d.ano + 1 : d.ano;
+  const mesSeguinte = d.mes === 12 ? 1 : d.mes + 1;
+  const mensalSeguinte = relatorioMensalDoMes(anoSeguinte, mesSeguinte, cal);
+  const diasCredito = cal.diasCreditoAposIncentivo ?? REGRAS.diasCreditoAposIncentivo;
+  if (mensalSeguinte && mensalSeguinte.oficial) return infoRelatorio(mensalSeguinte, diasCredito);
   const ultimoDia = new Date(Date.UTC(d.ano, d.mes, 0)).getUTCDate();
-  return somarDias(iso(d.ano, d.mes, ultimoDia), cal.diasCreditoAposIncentivo ?? REGRAS.diasCreditoAposIncentivo);
+  return infoRelatorio({
+    data: iso(d.ano, d.mes, ultimoDia),
+    tipoRelatorio: 'incentivo',
+    oficial: false,
+    estimado: true,
+    periodo: '',
+  }, diasCredito);
+}
+function dataCreditoIncentivo(dataPagamentoISO, calendario) {
+  const info = infoCreditoIncentivo(dataPagamentoISO, calendario);
+  return info ? info.dataCreditoEstimado : null;
 }
 
 function normalizarVenda(v, idGen, faixaAtual) {
@@ -243,24 +355,28 @@ function gerarAgenda(venda, hojeISO, config) {
     // contemplado em 20/03/2026 e 10/11/2026, com a retida de 3,5% sobre o
     // valor do evento no mesmo fechamento.
     const acelerada = venda.dataFaturamento && venda.parcelasPagas < item.parcela && venda.situacao !== 'cancelado';
-    const data = acelerada
-      ? dataCreditoComissao(venda.dataFaturamento, cfg.calendario)
-      : dataCreditoComissao(dataPagamentoCliente(venda, item.parcela), cfg.calendario);
+    const info = acelerada
+      ? infoCreditoComissao(venda.dataFaturamento, cfg.calendario)
+      : infoCreditoComissao(dataPagamentoCliente(venda, item.parcela), cfg.calendario);
+    const data = info ? info.dataCreditoEstimado : null;
     agenda.push({
       id: venda.id + ':comissao:' + item.parcela,
       vendaId: venda.id, cliente: venda.cliente,
       tipo: 'comissao', indice: item.parcela, parcelaCliente: item.parcela,
       taxa: item.taxa * fator,
+      ...info,
       data, valor: arredondar(venda.credito * item.taxa * fator),
       status: acelerada ? statusPorData(data) : statusEvento(item.parcela, data),
     });
   }
 
-  const dataIncentivo = dataCreditoIncentivo(dataPagamentoCliente(venda, faixa.parcelaIncentivo), cfg.calendario);
+  const infoIncentivo = infoCreditoIncentivo(dataPagamentoCliente(venda, faixa.parcelaIncentivo), cfg.calendario);
+  const dataIncentivo = infoIncentivo ? infoIncentivo.dataCreditoEstimado : null;
   agenda.push({
     id: venda.id + ':incentivo:1', vendaId: venda.id, cliente: venda.cliente,
     tipo: 'incentivo', indice: 1, parcelaCliente: faixa.parcelaIncentivo,
     taxa: faixa.taxaIncentivo * fator, faixa: faixa.id,
+    ...infoIncentivo,
     data: dataIncentivo,
     valor: arredondar(venda.credito * faixa.taxaIncentivo * fator),
     status: statusEvento(faixa.parcelaIncentivo, dataIncentivo),
@@ -274,8 +390,9 @@ function gerarAgenda(venda, hojeISO, config) {
     if (venda.situacao === 'cancelado') {
       agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, data: null, valor: valorRetido, status: 'cancelada' });
     } else if (venda.dataFaturamento) {
-      const data = dataCreditoComissao(venda.dataFaturamento, cfg.calendario);
-      agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, data, valor: valorRetido, status: statusPorData(data) });
+      const info = infoCreditoComissao(venda.dataFaturamento, cfg.calendario);
+      const data = info ? info.dataCreditoEstimado : null;
+      agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, ...info, data, valor: valorRetido, status: statusPorData(data) });
     } else {
       agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, data: null, valor: valorRetido, status: 'retida' });
     }
@@ -329,7 +446,8 @@ function recalcularRecebimentos(vendas, recebimentos, config, hojeISO) {
     for (const r of agenda) {
       if (r.status === 'recebida') continue;
       const antigo = antigos.get(r.id);
-      if (!antigo || antigo.valor !== r.valor || antigo.status !== r.status || antigo.data !== r.data) recalculados += 1;
+      if (!antigo || antigo.valor !== r.valor || antigo.status !== r.status || antigo.data !== r.data
+        || antigo.dataRelatorio !== r.dataRelatorio || antigo.tipoRelatorio !== r.tipoRelatorio) recalculados += 1;
     }
     vendasAtualizadas.push(venda);
     recebimentosAtualizados.push(...agenda);
@@ -509,15 +627,36 @@ function aplicarHistoricoServopa(vendas, recebimentos, textosCSV, config) {
     else if (linha.tipo === 'incentivo' && linha.parcelaCliente === cfg.faixas[cfg.faixaAtual].parcelaIncentivo) id = venda.id + ':incentivo:1';
     else if (linha.tipo === 'comissao') id = venda.id + ':comissao:' + linha.parcelaCliente;
     else id = venda.id + ':historico:' + linha.tipo + ':' + linha.parcelaCliente + ':' + linha.valor;
+    const dataRelatorioHistorico = linha.dataFechamento || null;
+    const parsedHistorico = parseDataISO(dataRelatorioHistorico);
+    const relatorioHistorico = parsedHistorico
+      ? relatoriosDoMes(parsedHistorico.ano, parsedHistorico.mes, cfg.calendario)
+        .find((r) => r.data === dataRelatorioHistorico)
+      : null;
     const recebido = {
       id, vendaId: venda.id, cliente: venda.cliente, tipo: linha.tipo,
       indice: linha.parcelaCliente, parcelaCliente: linha.parcelaCliente,
+      dataRelatorio: dataRelatorioHistorico,
+      dataFechamento: dataRelatorioHistorico,
+      dataEnvioNotaFiscal: dataRelatorioHistorico,
+      tipoRelatorio: relatorioHistorico ? relatorioHistorico.tipoRelatorio : (linha.tipo === 'incentivo' ? 'incentivo' : 'historico'),
+      relatorioOficial: Boolean(relatorioHistorico && relatorioHistorico.oficial),
+      relatorioEstimado: Boolean(dataRelatorioHistorico && !(relatorioHistorico && relatorioHistorico.oficial)),
+      periodoRelatorio: relatorioHistorico ? relatorioHistorico.periodo : '',
+      dataCreditoEstimado: data,
       data, valor: linha.valor, status: 'recebida', origemHistorico: linha.origem,
     };
     if (indicePorId.has(id)) {
       const atual = resultado[indicePorId.get(id)];
       if (atual.status === 'recebida' && atual.valor === linha.valor && atual.origemHistorico) { duplicados += 1; continue; }
-      resultado[indicePorId.get(id)] = { ...atual, ...recebido, data: data || atual.data };
+      resultado[indicePorId.get(id)] = {
+        ...atual, ...recebido,
+        data: data || atual.data,
+        dataCreditoEstimado: data || atual.dataCreditoEstimado || atual.data || null,
+        dataRelatorio: dataRelatorioHistorico || atual.dataRelatorio || null,
+        dataFechamento: dataRelatorioHistorico || atual.dataFechamento || atual.dataRelatorio || null,
+        dataEnvioNotaFiscal: dataRelatorioHistorico || atual.dataEnvioNotaFiscal || atual.dataRelatorio || null,
+      };
     } else {
       indicePorId.set(id, resultado.length);
       resultado.push(recebido);
@@ -527,29 +666,56 @@ function aplicarHistoricoServopa(vendas, recebimentos, textosCSV, config) {
   return { recebimentos: resultado, aplicados, semVenda, duplicados };
 }
 
-// Data do fechamento que gerou o crédito estimado do recebimento. A agenda
-// guarda a data de crédito: comissão e retida liberada fecham nos dias
-// quinzenais e creditam dias depois; incentivo fecha no fim do mês da
-// parcela e credita dias depois. Reverter esses dias devolve o fechamento,
-// inclusive nos fechamentos históricos importados, cuja data guardada é o
-// fechamento real mais os dias de crédito.
+// Data do relatório que gerou o crédito estimado do recebimento. Agenda nova
+// guarda dataRelatorio explicitamente. Recebido antigo ou histórico sem esse
+// campo preserva a data derivada do crédito menos a defasagem, sem ser
+// reagrupado retroativamente pela tabela oficial.
 function dataFechamentoRecebimento(recebimento, calendario) {
-  if (!recebimento || !recebimento.data) return null;
+  if (!recebimento) return null;
+  if (recebimento.dataRelatorio) return recebimento.dataRelatorio;
+  if (recebimento.dataFechamento) return recebimento.dataFechamento;
+  if (!recebimento.data) return null;
   const cal = calendario || REGRAS;
   const dias = recebimento.tipo === 'incentivo' || recebimento.tipo === 'bonus'
     ? (cal.diasCreditoAposIncentivo ?? REGRAS.diasCreditoAposIncentivo)
     : (cal.diasCreditoAposFechamento ?? REGRAS.diasCreditoAposFechamento);
   return somarDias(recebimento.data, -dias);
 }
+function infoRelatorioRecebimento(recebimento, calendario) {
+  const dataRelatorio = dataFechamentoRecebimento(recebimento, calendario);
+  const parsed = parseDataISO(dataRelatorio);
+  const correspondente = parsed
+    ? relatoriosDoMes(parsed.ano, parsed.mes, calendario).find((r) => r.data === dataRelatorio)
+    : null;
+  const tipoRelatorio = recebimento.tipoRelatorio
+    || (correspondente ? correspondente.tipoRelatorio
+      : (recebimento.tipo === 'incentivo' || recebimento.tipo === 'bonus' ? 'incentivo' : 'historico'));
+  const relatorioOficial = typeof recebimento.relatorioOficial === 'boolean'
+    ? recebimento.relatorioOficial
+    : Boolean(correspondente && correspondente.oficial);
+  return {
+    dataRelatorio,
+    dataFechamento: dataRelatorio,
+    dataEnvioNotaFiscal: recebimento.dataEnvioNotaFiscal || dataRelatorio,
+    tipoRelatorio,
+    relatorioOficial,
+    relatorioEstimado: typeof recebimento.relatorioEstimado === 'boolean'
+      ? recebimento.relatorioEstimado
+      : Boolean(dataRelatorio && !relatorioOficial),
+    periodoRelatorio: recebimento.periodoRelatorio || (correspondente ? correspondente.periodo : ''),
+    dataCreditoEstimado: recebimento.dataCreditoEstimado || recebimento.data || null,
+  };
+}
 
-// Visão geral dos fechamentos: todos os fechamentos quinzenais de comissão e
-// de incentivo, passados e futuros, com as vendas que compõem cada um.
+// Visão geral dos relatórios: relatórios quinzena e mensal oficiais de 2026,
+// relatórios estimados em anos sem calendário oficial e incentivo de fim de
+// mês quando não há mensal oficial seguinte, com as vendas de cada um.
 // Retida aguardando faturamento e canceladas ficam fora, porque ainda não
-// são fechamento. Recebido sem data cai num grupo próprio, sem inventar data,
+// são relatório. Recebido sem data cai num grupo próprio, sem inventar data,
 // mas entra nos totais gerais: o universo é um só, então total geral é
 // exatamente recebido mais a receber mais previsto, sem sobreposição.
-// Próximo fechamento é o primeiro fechamento de hoje em diante com linha
-// aberta. Fechamento passado com linha a receber é pendência de conferência,
+// Próximo relatório é o primeiro de hoje em diante com linha aberta.
+// Relatório passado com linha a receber é pendência de conferência,
 // provavelmente relatório faltante, nunca o próximo.
 function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
   const hoje = hojeISO || new Date().toISOString().slice(0, 10);
@@ -572,12 +738,27 @@ function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
   const elegiveis = (recebimentos || []).filter((r) => r.status !== 'cancelada' && r.status !== 'retida');
   const grupos = new Map();
   for (const r of elegiveis) {
-    const categoria = r.tipo === 'incentivo' || r.tipo === 'bonus' ? 'incentivo' : 'comissao';
-    const dataFechamento = dataFechamentoRecebimento(r, cfg.calendario);
-    const chave = categoria + '|' + (dataFechamento || 'sem-data') + '|' + (r.data || 'sem-credito');
+    const info = infoRelatorioRecebimento(r, cfg.calendario);
+    const dataFechamento = info.dataRelatorio;
+    const dataCredito = info.dataCreditoEstimado;
+    // Incentivo agrupado no relatório mensal oficial seguinte entra no mesmo
+    // grupo da comissão desse relatório. Incentivo de fim de mês estimado
+    // continua em grupo próprio pelo tipoRelatorio incentivo.
+    const chave = (dataFechamento || 'sem-data') + '|' + info.tipoRelatorio + '|' + (dataCredito || 'sem-credito');
     if (!grupos.has(chave)) {
       grupos.set(chave, {
-        id: chave, categoria, dataFechamento, dataCredito: r.data || null, itens: [],
+        id: chave,
+        categoria: 'comissao',
+        dataFechamento,
+        dataRelatorio: dataFechamento,
+        dataEnvioNotaFiscal: info.dataEnvioNotaFiscal,
+        tipoRelatorio: info.tipoRelatorio,
+        relatorioOficial: info.relatorioOficial,
+        relatorioEstimado: info.relatorioEstimado,
+        periodoRelatorio: info.periodoRelatorio,
+        dataCredito,
+        dataCreditoEstimado: dataCredito,
+        itens: [],
       });
     }
     const venda = vendaPorId.get(r.vendaId) || {};
@@ -588,7 +769,12 @@ function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
       segmento: venda.segmento || '',
       parcelaCliente: r.parcelaCliente ?? null,
       tipo: r.tipo, valor: arredondar(r.valor), status: r.status,
-      dataCredito: r.data || null,
+      dataCredito,
+      dataCreditoEstimado: dataCredito,
+      dataRelatorio: dataFechamento,
+      tipoRelatorio: info.tipoRelatorio,
+      relatorioOficial: info.relatorioOficial,
+      relatorioEstimado: info.relatorioEstimado,
     });
   }
   const fechamentos = [...grupos.values()].map((g) => {
@@ -603,8 +789,11 @@ function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
       : baldesComValor[0] === 'aReceber' ? 'a-receber'
         : baldesComValor[0] === 'previsto' ? 'prevista' : 'recebida';
     const pendenciaConferencia = Boolean(g.dataFechamento && g.dataFechamento < hoje && statusValores.aReceber > 0);
+    const temIncentivo = itens.some((i) => i.tipo === 'incentivo' || i.tipo === 'bonus');
+    const temComissao = itens.some((i) => i.tipo === 'comissao' || i.tipo === 'retida');
+    const categoria = temIncentivo && temComissao ? 'misto' : temIncentivo ? 'incentivo' : 'comissao';
     return {
-      ...g, itens, status, proximo: false, pendenciaConferencia,
+      ...g, categoria, itens, status, proximo: false, pendenciaConferencia,
       total: soma(itens), ...porTipo(itens), ...statusValores,
       quantidadeItens: itens.length,
       quantidadeVendas: new Set(itens.map((i) => i.vendaId)).size,
@@ -630,22 +819,36 @@ function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
   const ordenados = [...futuros, ...pendencias, ...aguardandoCredito, ...recebidos, ...semData];
   const todosItens = fechamentos.flatMap((f) => f.itens);
   const statusGerais = porStatus(todosItens);
+  const proximoResumo = proximo ? {
+    id: proximo.id, categoria: proximo.categoria,
+    dataFechamento: proximo.dataFechamento,
+    dataRelatorio: proximo.dataRelatorio,
+    dataEnvioNotaFiscal: proximo.dataEnvioNotaFiscal,
+    tipoRelatorio: proximo.tipoRelatorio,
+    relatorioOficial: proximo.relatorioOficial,
+    relatorioEstimado: proximo.relatorioEstimado,
+    periodoRelatorio: proximo.periodoRelatorio,
+    dataCredito: proximo.dataCredito,
+    dataCreditoEstimado: proximo.dataCreditoEstimado,
+    status: proximo.status, total: proximo.total,
+    comissao: proximo.comissao, incentivo: proximo.incentivo, retida: proximo.retida,
+    recebido: proximo.recebido, aReceber: proximo.aReceber, previsto: proximo.previsto,
+    quantidadeVendas: proximo.quantidadeVendas,
+  } : null;
   return {
     fechamentos: ordenados,
-    proximoFechamento: proximo ? {
-      id: proximo.id, categoria: proximo.categoria,
-      dataFechamento: proximo.dataFechamento, dataCredito: proximo.dataCredito,
-      status: proximo.status, total: proximo.total,
-      comissao: proximo.comissao, incentivo: proximo.incentivo, retida: proximo.retida,
-      recebido: proximo.recebido, aReceber: proximo.aReceber, previsto: proximo.previsto,
-      quantidadeVendas: proximo.quantidadeVendas,
-    } : null,
+    relatorios: ordenados,
+    proximoFechamento: proximoResumo,
+    proximoRelatorio: proximoResumo,
     pendenciasConferencia: {
       quantidadeFechamentos: pendencias.length,
       totalAReceber: soma(pendencias.flatMap((f) => f.itens.filter((i) => balde(i) === 'aReceber'))),
       fechamentos: pendencias.map((f) => ({
         id: f.id, categoria: f.categoria, dataFechamento: f.dataFechamento,
-        dataCredito: f.dataCredito, total: f.total, aReceber: f.aReceber,
+        dataRelatorio: f.dataRelatorio, tipoRelatorio: f.tipoRelatorio,
+        relatorioOficial: f.relatorioOficial, relatorioEstimado: f.relatorioEstimado,
+        dataCredito: f.dataCredito, dataCreditoEstimado: f.dataCreditoEstimado,
+        total: f.total, aReceber: f.aReceber,
         quantidadeVendas: f.quantidadeVendas,
       })),
     },
@@ -685,7 +888,10 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
   const geralFechamentos = agruparFechamentos(recebimentos, vendas, hoje, config);
   return {
     fechamentos: geralFechamentos.fechamentos,
+    relatorios: geralFechamentos.relatorios,
     proximoFechamento: geralFechamentos.proximoFechamento,
+    proximoRelatorio: geralFechamentos.proximoRelatorio,
+    calendario: normalizarConfigComissoes(config).calendario,
     pendenciasConferencia: geralFechamentos.pendenciasConferencia,
     totaisGeraisFechamentos: geralFechamentos.totaisGerais,
     mesAtual: detalheMes(mesAtual),
@@ -700,9 +906,10 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
 }
 
 module.exports = {
-  REGRAS, FAIXAS, VERSAO_REGRAS, VERSAO_REGRAS_ANTERIOR, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
+  REGRAS, FAIXAS, CALENDARIO_OFICIAL, VERSAO_REGRAS, VERSAO_REGRAS_ANTERIOR, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
   normalizarVenda, gerarAgenda, regenerarAgenda, recalcularRecebimentos,
   trocarFaixa, atualizarFaixa, chaveDedupe,
   parseCSV, vendasDaBaseServopa, historicoDaServopa, aplicarHistoricoServopa, resumoPainel, agruparFechamentos, dataFechamentoRecebimento, dataRecebimento, proximaDataRecebimento,
   dataPagamentoCliente, dataCreditoComissao, dataCreditoIncentivo,
+  relatoriosDoMes, relatorioMensalDoMes, proximoRelatorioComissao, infoCreditoComissao, infoCreditoIncentivo, infoRelatorioRecebimento,
 };

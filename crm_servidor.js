@@ -38,6 +38,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { criarRobo } = require('./robo');
 const comissoes = require('./comissoes');
+const alertas = require('./alertas');
 
 const PORT = Number(process.env.PORT || 3000);
 const CRM_API_KEY = process.env.CRM_API_KEY || '';
@@ -100,6 +101,7 @@ function defaultState() {
     msgs: {},
     seq: 1000,
     comissoes: { vendas: [], recebimentos: [], config: comissoes.normalizarConfigComissoes() },
+    alertas: alertas.normalizarAlertas(),
     config: { backend: '', apiKey: '', autoSync: false, intervalo: 30, waAtivo: false, etapaEntrada: 'entrada' },
   };
 }
@@ -118,10 +120,11 @@ try {
         recebimentos: Array.isArray(s.comissoes.recebimentos) ? s.comissoes.recebimentos : [],
         config: comissoes.normalizarConfigComissoes(configAnterior),
       };
-      // Migração única de versão de regras, agora imóvel sem comissão na
-      // parcela 2 e com comissão nas parcelas 1, 3, 4, 5, 6 e 7, incentivo
-      // de 0,5% na 4ª fechando 3,5% e sem 12ª, 18ª ou 10ª futura: recalcula
-      // não recebidos e preserva recebidos e histórico importado.
+      // Migração única de versão de regras, agora com calendário oficial
+      // Servopa de emissão do relatório em 2026, de manhã e dia de enviar a
+      // nota fiscal, crédito apenas estimado e 2027 sinalizado como
+      // estimado: recalcula agrupamentos não recebidos e preserva recebidos
+      // e histórico importado.
       if (configAnterior.versaoRegras !== state.comissoes.config.versaoRegras && state.comissoes.vendas.length) {
         const r = comissoes.recalcularRecebimentos(
           state.comissoes.vendas, state.comissoes.recebimentos, state.comissoes.config);
@@ -131,6 +134,7 @@ try {
         persistState();
       }
     }
+    state.alertas = alertas.normalizarAlertas(s.alertas);
     if (s.config && typeof s.config === 'object') state.config = { ...defaultState().config, ...s.config };
   }
 } catch { state = defaultState(); }
@@ -285,6 +289,8 @@ function addLeadToState(d) {
     formulario: d.formulario || '',
     criado: d.criado || nowISO(),
     atualizado: nowISO(),
+    proximoRetorno: d.proximoRetorno || '',
+    tarefas: Array.isArray(d.tarefas) ? d.tarefas : [],
     historico: [],
   };
   state.leads.push(lead);
@@ -295,7 +301,7 @@ function publicConfig() {
   return rest;
 }
 function publicState() {
-  return { etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, comissoes: state.comissoes, config: publicConfig() };
+  return { etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, comissoes: state.comissoes, alertas: state.alertas, config: publicConfig() };
 }
 
 // ---------- Meta / WhatsApp ----------
@@ -587,7 +593,7 @@ const server = http.createServer(async (req, res) => {
   // --- Backup (exige sessão) ---
   if (p === '/api/backup' && req.method === 'GET') {
     if (!requireSession(req, res)) return;
-    return send(res, 200, { versao: 2, exportado: nowISO(), etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, comissoes: state.comissoes, config: publicConfig() });
+    return send(res, 200, { versao: 2, exportado: nowISO(), etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, comissoes: state.comissoes, alertas: state.alertas, config: publicConfig() });
   }
   if (p === '/api/backup' && req.method === 'POST') {
     if (!requireSession(req, res)) return;
@@ -606,8 +612,8 @@ const server = http.createServer(async (req, res) => {
         recebimentos: Array.isArray(b.comissoes.recebimentos) ? b.comissoes.recebimentos : [],
         config: comissoes.normalizarConfigComissoes(configBackup),
       };
-      // Backup de versão anterior também migra na restauração, sem esperar
-      // reiniciar o servidor.
+      // Backup de versão anterior também migra na restauração para o
+      // calendário oficial de 2026, sem esperar reiniciar o servidor.
       if (configBackup.versaoRegras !== state.comissoes.config.versaoRegras && state.comissoes.vendas.length) {
         const r = comissoes.recalcularRecebimentos(
           state.comissoes.vendas, state.comissoes.recebimentos, state.comissoes.config);
@@ -616,6 +622,7 @@ const server = http.createServer(async (req, res) => {
         state.comissoes.config = r.config;
       }
     }
+    state.alertas = alertas.normalizarAlertas(b.alertas);
     if (b.config && typeof b.config === 'object') {
       const { apiKey, ...cfg } = b.config; // apiKey do backup é ignorada
       state.config = { ...defaultState().config, ...cfg };
@@ -673,6 +680,28 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ok: true, leads: r.leads });
   }
 
+
+  // --- Alertas: nota fiscal, follow-up e retornos (exige sessão) ---
+  if (p === '/api/alertas' && req.method === 'GET') {
+    if (!requireSession(req, res)) return;
+    state.alertas = alertas.normalizarAlertas(state.alertas);
+    return send(res, 200, { ok: true, ...alertas.gerarAlertas(state) });
+  }
+  if (p === '/api/alertas/acao' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    const r = alertas.aplicarAcao(state, b);
+    if (!r.ok) return send(res, 400, r);
+    persistState();
+    return send(res, 200, r);
+  }
+  if (p === '/api/alertas/config' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    const r = alertas.atualizarConfig(state, b);
+    persistState();
+    return send(res, 200, { ...r, ...alertas.gerarAlertas(state) });
+  }
 
   // --- Comissões (exige sessão) ---
   if (p === '/api/comissoes' && req.method === 'GET') {
