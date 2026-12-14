@@ -916,6 +916,13 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
               <input class="fm-in" style="width:auto" type="datetime-local" id="robo-reagendar-para" aria-label="Novo horário do próximo envio">
               <button class="fm-btn" id="robo-reagendar">Reagendar próximo envio</button>
             </div>
+            <div class="fm-sec">Teste controlado de entrega</div>
+            <div style="font-size:12px;color:#555;line-height:1.6;margin-bottom:8px">Envia uma mensagem curta para um número controlado, sem criar lead e sem mexer na fila. Funciona com o robô pausado. Número de lead é recusado. Com a simulação ligada, nada é enviado de verdade.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+              <input class="fm-in" style="width:auto" type="tel" id="robo-teste-telefone" placeholder="DDD e celular controlado" aria-label="Telefone do número controlado">
+              <button class="fm-btn" id="robo-teste-enviar">Enviar teste de entrega</button>
+            </div>
+            <div class="fm-note" style="margin-bottom:10px" id="robo-teste-resultado" hidden></div>
             <div class="fm-sec">Avisos recentes</div>
             <div class="robo-lista" id="robo-avisos">—</div>
             <div class="fm-sec">Últimos envios</div>
@@ -3095,7 +3102,7 @@ function abrirModelos() {
 
 /* ───────── API do servidor ───────── */
 async function api(path, opt) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), (opt && opt.timeoutMs) || 15000);
   try {
     const r = await fetch(path, Object.assign({}, opt, { signal: ctl.signal,
       headers: Object.assign({ 'Content-Type': 'application/json' }, authToken ? { 'Authorization': 'Bearer ' + authToken, 'x-api-key': authToken } : {}, (opt && opt.headers) || {}) }));
@@ -3358,6 +3365,35 @@ function bindRobo() {
     } catch (e) { $('robo-simular').checked = roboEstado.simular; toast('Falha: ' + e.message); }
   };
   $('robo-qr-atualizar').onclick = () => roboCarregarQR();
+  $('robo-teste-enviar').onclick = async () => {
+    const btn = $('robo-teste-enviar');
+    const telefone = ($('robo-teste-telefone').value || '').trim();
+    const caixa = $('robo-teste-resultado');
+    if (!telefone) { toast('Informe o DDD e o celular do número controlado.'); return; }
+    btn.disabled = true;
+    caixa.hidden = false;
+    caixa.textContent = 'Enviando teste e aguardando aceite e recibo de entrega...';
+    try {
+      const r = await api('/api/robo/teste-entrega', { method: 'POST', timeoutMs: 130000, body: JSON.stringify({ telefone }) });
+      const partes = [];
+      partes.push('Destino ' + (r.destinoMascarado || ''));
+      if (r.simulado) partes.push('simulação ligada, nenhuma mensagem real foi enviada');
+      else {
+        partes.push(r.rotulo || '');
+        partes.push(r.reciboRecebido ? 'recibo de entrega recebido' : 'recibo de entrega ainda não recebido no tempo aguardado');
+        if (r.diag && r.diag.tempoAckMs != null) partes.push('ack em ' + r.diag.tempoAckMs + 'ms');
+        if (r.parcial) partes.push('aceite parcial, confira o recebimento no número controlado e a conversa no seu celular');
+      }
+      if (!r.ok && r.erro) partes.push(r.erro);
+      caixa.textContent = partes.filter(Boolean).join(' · ');
+      toast(r.simulado ? 'Teste em simulação, nada foi enviado.' : (r.ok ? 'Teste de entrega concluído.' : 'Teste sem confirmação plena, veja o resultado.'));
+      await roboCarregar();
+    } catch (e) {
+      caixa.textContent = 'Teste não concluído. ' + e.message;
+      toast('Falha no teste: ' + e.message);
+    }
+    btn.disabled = false;
+  };
   $('robo-reagendar').onclick = async () => {
     const btn = $('robo-reagendar');
     const valor = $('robo-reagendar-para').value;
