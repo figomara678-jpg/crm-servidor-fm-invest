@@ -118,8 +118,9 @@ try {
         recebimentos: Array.isArray(s.comissoes.recebimentos) ? s.comissoes.recebimentos : [],
         config: comissoes.normalizarConfigComissoes(configAnterior),
       };
-      // Migração única para a tabela Musado: recalcula não recebidos e
-      // preserva o histórico já recebido.
+      // Migração única de versão de regras, agora incentivo de 0,5% na 4ª
+      // parcela fechando 3,5% e sem 12ª, 18ª ou 10ª futura: recalcula não
+      // recebidos e preserva recebidos e histórico importado.
       if (configAnterior.versaoRegras !== state.comissoes.config.versaoRegras && state.comissoes.vendas.length) {
         const r = comissoes.recalcularRecebimentos(
           state.comissoes.vendas, state.comissoes.recebimentos, state.comissoes.config);
@@ -598,11 +599,21 @@ const server = http.createServer(async (req, res) => {
     state.msgs = (b.msgs && typeof b.msgs === 'object') ? b.msgs : {};
     if (typeof b.seq === 'number') state.seq = b.seq;
     if (b.comissoes && typeof b.comissoes === 'object') {
+      const configBackup = b.comissoes.config || {};
       state.comissoes = {
         vendas: Array.isArray(b.comissoes.vendas) ? b.comissoes.vendas : [],
         recebimentos: Array.isArray(b.comissoes.recebimentos) ? b.comissoes.recebimentos : [],
-        config: comissoes.normalizarConfigComissoes(b.comissoes.config),
+        config: comissoes.normalizarConfigComissoes(configBackup),
       };
+      // Backup de versão anterior também migra na restauração, sem esperar
+      // reiniciar o servidor.
+      if (configBackup.versaoRegras !== state.comissoes.config.versaoRegras && state.comissoes.vendas.length) {
+        const r = comissoes.recalcularRecebimentos(
+          state.comissoes.vendas, state.comissoes.recebimentos, state.comissoes.config);
+        state.comissoes.vendas = r.vendas;
+        state.comissoes.recebimentos = r.recebimentos;
+        state.comissoes.config = r.config;
+      }
     }
     if (b.config && typeof b.config === 'object') {
       const { apiKey, ...cfg } = b.config; // apiKey do backup é ignorada

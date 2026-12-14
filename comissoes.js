@@ -1,32 +1,37 @@
 // comissoes.js — Sisteminha de comissões do CRM Consórcio Servopa – Fm Invest
-// Calibrado em 2026-12-14 com a imagem do Programa Musado enviada pelo Fernando.
+// Regra corrigida pelo Fernando em 2026-12-14: desconsiderar a regra da
+// imagem do Musado sobre 12ª/18ª parcela. O incentivo vem na 4ª parcela
+// fechando os 3,5% por venda.
 //
-// Tabela de comissões novos, percentual do crédito por parcela paga pelo cliente:
-// - Imóvel: parcelas 1, 2, 4, 5, 6 e 7 com 0,5% cada e última parcela de
-//   0,5% na 12ª para faixa preta ou na 18ª para as demais faixas. Total 3,5%.
-// - Móvel: parcelas 1, 3 e 5 com 1,0% cada e parcela 10 com 0,5%. Total 3,5%.
+// Percentual do crédito por parcela paga pelo cliente:
+// - Imóvel: comissão da tabela de 0,5% nas parcelas 1, 2, 4, 5, 6 e 7,
+//   somando 3,0%, mais incentivo de 0,5% na 4ª parcela. Total 3,5%.
+// - Móvel: comissão de 1,0% nas parcelas 1, 3 e 5, somando 3,0%, mais
+//   incentivo de 0,5% na 4ª parcela. Total 3,5%, sem parcela 10ª.
 // - Calendário reconciliado em 2026-12-14 com fechamento Servopa de
 //   08/12/2026 e recebimentos de novembro: comissão entra no próximo
 //   fechamento quinzenal, dias 8 e 24, estritamente depois do pagamento do
 //   cliente, com crédito estimado 6 dias depois do fechamento. Exemplo real:
 //   pagamentos de 30/11, 02/12 e 07/12 fecharam em 08/12 e creditaram em 14/12.
-// - Parcela reduzida Flex: metade dos percentuais da tabela no fluxo normal e
-//   a outra metade retida até o faturamento do bem. Premissa visível e fácil
-//   de ajustar em REGRAS.fatorReduzida.
-// - Incentivo Musado por faixa, percentual sobre o valor do evento pago na
-//   parcela indicada para a faixa, com fechamento no fim do mês da parcela.
-//   No Flex 50% o valor do evento é metade do crédito, então o incentivo
-//   também cai pela metade, como no bônus de outubro de 2026: 0,50% sobre
-//   metade do crédito. Faixa amarela não recebe incentivo.
-// - Cliente com 6 a 12 parcelas pagas sai do fluxo mensal contínuo, mas
-//   parcelas futuras pontuais da tabela, como 7ª, 10ª, 12ª ou 18ª, aparecem
-//   na data delas se ainda não foram pagas. Premissa para o Fernando validar.
+// - Parcela reduzida Flex: metade do total de 3,5% no fluxo normal, tabela
+//   e incentivo pela metade, e a outra metade retida até o faturamento do
+//   bem. Premissa visível e fácil de ajustar em REGRAS.fatorReduzida.
+// - Incentivo que fecha os 3,5%: 0,5% na 4ª parcela, com fechamento no fim
+//   do mês da parcela. As faixas verde, azul, marrom e preta continuam como
+//   botões e metas do Musado e o percentual e a parcela do incentivo são
+//   editáveis por faixa, sem recriar recebimento em 12ª ou 18ª parcela.
+//   Faixa amarela não recebe incentivo.
+// - Sem recebimento futuro programado até 2028 pela regra antiga: a agenda
+//   futura vai até a 7ª parcela de imóvel e a 5ª de móvel, salvo a metade
+//   retida aguardando faturamento, fora da previsão mensal.
 const REGRAS = {
   diaRecebimento: 8,
   diasFechamentoComissao: [8, 24],
   diasCreditoAposFechamento: 6,
   diasCreditoAposIncentivo: 6,
   fatorReduzida: 0.5,
+  taxaIncentivo: 0.005,
+  parcelaIncentivo: 4,
   tabela: {
     imovel: [
       { parcela: 1, taxa: 0.005 },
@@ -35,25 +40,23 @@ const REGRAS = {
       { parcela: 5, taxa: 0.005 },
       { parcela: 6, taxa: 0.005 },
       { parcela: 7, taxa: 0.005 },
-      // parcela resolvida pela faixa em tabelaDaVenda: 12 preta, 18 demais.
-      { parcela: null, ultima: true, taxa: 0.005 },
     ],
     automovel: [
       { parcela: 1, taxa: 0.01 },
       { parcela: 3, taxa: 0.01 },
       { parcela: 5, taxa: 0.01 },
-      { parcela: 10, taxa: 0.005 },
     ],
   },
-  parcelaUltimaImovel: { preta: 12, padrao: 18 },
 };
+const VERSAO_REGRAS = 'musado-incentivo-4a-2026-12-14';
 
-// Faixas do Programa Musado de incentivo de vendas, dados da imagem.
+// Faixas do Programa Musado: botões e metas. Incentivo padrão de 0,5% na
+// 4ª parcela em todas, editável por faixa sem recriar 12ª ou 18ª parcela.
 const FAIXAS = [
-  { id: 'verde', nome: 'Faixa verde', cor: '#1E9E4A', metaVendaImovel: 250000, retencaoImovel36m: 0.60, parcelasPagasPct: 0.60, metaVendaMovel: 150000, retencaoMovel18m: 0.79, tempoParceriaMeses: 0, taxaIncentivo: 0.005, parcelaIncentivo: 5 },
-  { id: 'azul', nome: 'Faixa azul', cor: '#1D5FBF', metaVendaImovel: 500000, retencaoImovel36m: 0.65, parcelasPagasPct: 0.65, metaVendaMovel: 300000, retencaoMovel18m: 0.84, tempoParceriaMeses: 6, taxaIncentivo: 0.007, parcelaIncentivo: 4 },
-  { id: 'marrom', nome: 'Faixa marrom', cor: '#7A4A21', metaVendaImovel: 600000, retencaoImovel36m: 0.70, parcelasPagasPct: 0.70, metaVendaMovel: 400000, retencaoMovel18m: 0.89, tempoParceriaMeses: 12, taxaIncentivo: 0.009, parcelaIncentivo: 3 },
-  { id: 'preta', nome: 'Faixa preta', cor: '#111111', metaVendaImovel: 700000, retencaoImovel36m: 0.75, parcelasPagasPct: 0.75, metaVendaMovel: 500000, retencaoMovel18m: 0.94, tempoParceriaMeses: 18, taxaIncentivo: 0.012, parcelaIncentivo: 2 },
+  { id: 'verde', nome: 'Faixa verde', cor: '#1E9E4A', metaVendaImovel: 250000, retencaoImovel36m: 0.60, parcelasPagasPct: 0.60, metaVendaMovel: 150000, retencaoMovel18m: 0.79, tempoParceriaMeses: 0, taxaIncentivo: 0.005, parcelaIncentivo: 4 },
+  { id: 'azul', nome: 'Faixa azul', cor: '#1D5FBF', metaVendaImovel: 500000, retencaoImovel36m: 0.65, parcelasPagasPct: 0.65, metaVendaMovel: 300000, retencaoMovel18m: 0.84, tempoParceriaMeses: 6, taxaIncentivo: 0.005, parcelaIncentivo: 4 },
+  { id: 'marrom', nome: 'Faixa marrom', cor: '#7A4A21', metaVendaImovel: 600000, retencaoImovel36m: 0.70, parcelasPagasPct: 0.70, metaVendaMovel: 400000, retencaoMovel18m: 0.89, tempoParceriaMeses: 12, taxaIncentivo: 0.005, parcelaIncentivo: 4 },
+  { id: 'preta', nome: 'Faixa preta', cor: '#111111', metaVendaImovel: 700000, retencaoImovel36m: 0.75, parcelasPagasPct: 0.75, metaVendaMovel: 500000, retencaoMovel18m: 0.94, tempoParceriaMeses: 18, taxaIncentivo: 0.005, parcelaIncentivo: 4 },
 ];
 function numeroValido(v, padrao, min, max) {
   const n = Number(v);
@@ -62,6 +65,11 @@ function numeroValido(v, padrao, min, max) {
 function taxaValida(v, padrao) { return numeroValido(v, padrao, 0, 1); }
 function normalizarConfigComissoes(input) {
   const cfg = input && typeof input === 'object' ? input : {};
+  // Configuração de versão anterior carrega o incentivo da imagem, 5ª, 3ª,
+  // 2ª parcela e percentuais por faixa. Na migração ele é substituído pela
+  // regra corrigida, 0,5% na 4ª, preservando metas e demais dados da faixa.
+  // Depois de migrada, a versão nova preserva edições manuais do incentivo.
+  const regraAtual = cfg.versaoRegras === VERSAO_REGRAS;
   const faixasIn = cfg.faixas && typeof cfg.faixas === 'object' ? cfg.faixas : {};
   const faixas = {};
   for (const f of FAIXAS) {
@@ -74,9 +82,11 @@ function normalizarConfigComissoes(input) {
       metaVendaMovel: numeroValido(atual.metaVendaMovel, f.metaVendaMovel, 0, 100000000),
       retencaoMovel18m: taxaValida(atual.retencaoMovel18m, f.retencaoMovel18m),
       tempoParceriaMeses: Math.round(numeroValido(atual.tempoParceriaMeses, f.tempoParceriaMeses, 0, 600)),
-      taxaIncentivo: taxaValida(atual.taxaIncentivo, f.taxaIncentivo),
-      parcelaIncentivo: Math.round(numeroValido(atual.parcelaIncentivo, f.parcelaIncentivo, 1, 60)),
-      observacao: typeof atual.observacao === 'string' ? atual.observacao : 'Programa Musado calibrado pela imagem enviada em 2026-12-14.',
+      taxaIncentivo: regraAtual ? taxaValida(atual.taxaIncentivo, f.taxaIncentivo) : f.taxaIncentivo,
+      parcelaIncentivo: regraAtual ? Math.round(numeroValido(atual.parcelaIncentivo, f.parcelaIncentivo, 1, 60)) : f.parcelaIncentivo,
+      observacao: typeof atual.observacao === 'string' && !atual.observacao.includes('calibrado pela imagem')
+        ? atual.observacao
+        : 'Incentivo de 0,5% na 4ª parcela fechando 3,5%, regra corrigida pelo Fernando em 2026-12-14.',
       aguardandoMusado: false,
     };
   }
@@ -90,20 +100,14 @@ function normalizarConfigComissoes(input) {
     diasCreditoAposFechamento: Math.round(numeroValido(calIn.diasCreditoAposFechamento, REGRAS.diasCreditoAposFechamento, 0, 60)),
     diasCreditoAposIncentivo: Math.round(numeroValido(calIn.diasCreditoAposIncentivo, REGRAS.diasCreditoAposIncentivo, 0, 60)),
   };
-  return { faixaAtual, faixas, calendario, versaoRegras: 'musado-historico-2026-12-14', avisoFaixaAmarela: 'Faixa amarela não recebe incentivo.' };
+  return { faixaAtual, faixas, calendario, versaoRegras: VERSAO_REGRAS, avisoFaixaAmarela: 'Faixa amarela não recebe incentivo.' };
 }
 function regrasDaFaixa(config) {
   const cfg = normalizarConfigComissoes(config);
   return cfg.faixas[cfg.faixaAtual];
 }
-function tabelaDaVenda(venda, faixaId) {
-  return REGRAS.tabela[venda.segmento].map((item) => ({
-    parcela: item.ultima
-      ? (faixaId === 'preta' ? REGRAS.parcelaUltimaImovel.preta : REGRAS.parcelaUltimaImovel.padrao)
-      : item.parcela,
-    taxa: item.taxa,
-    ultima: !!item.ultima,
-  }));
+function tabelaDaVenda(venda) {
+  return REGRAS.tabela[venda.segmento].map((item) => ({ parcela: item.parcela, taxa: item.taxa }));
 }
 
 function arredondar(v) { return Math.round(Number(v || 0) * 100) / 100; }
@@ -218,7 +222,7 @@ function gerarAgenda(venda, hojeISO, config) {
   const cfg = normalizarConfigComissoes(config);
   const faixa = cfg.faixas[cfg.faixaAtual];
   const fator = venda.tipoParcela === 'reduzida' ? REGRAS.fatorReduzida : 1;
-  const tabela = tabelaDaVenda(venda, cfg.faixaAtual);
+  const tabela = tabelaDaVenda(venda);
   const agenda = [];
   function statusPorData(data) { return data <= hoje ? 'a-receber' : 'prevista'; }
   function statusEvento(parcelaCliente, data) {
@@ -230,14 +234,14 @@ function gerarAgenda(venda, hojeISO, config) {
   for (const item of tabela) {
     // Faturamento/alienação acelera as parcelas de comissão ainda não pagas
     // junto com a metade retida, como nos fechamentos reais de móvel
-    // contemplado em 20/03/2026 e 10/11/2026, com parcelas 3, 5 e 10 e a
-    // retida de 3,5% sobre o valor do evento no mesmo fechamento.
+    // contemplado em 20/03/2026 e 10/11/2026, com a retida de 3,5% sobre o
+    // valor do evento no mesmo fechamento.
     const acelerada = venda.dataFaturamento && venda.parcelasPagas < item.parcela && venda.situacao !== 'cancelado';
     const data = acelerada
       ? dataCreditoComissao(venda.dataFaturamento, cfg.calendario)
       : dataCreditoComissao(dataPagamentoCliente(venda, item.parcela), cfg.calendario);
     agenda.push({
-      id: venda.id + ':comissao:' + (item.ultima ? 'ultima' : item.parcela),
+      id: venda.id + ':comissao:' + item.parcela,
       vendaId: venda.id, cliente: venda.cliente,
       tipo: 'comissao', indice: item.parcela, parcelaCliente: item.parcela,
       taxa: item.taxa * fator,
@@ -257,8 +261,10 @@ function gerarAgenda(venda, hojeISO, config) {
   });
 
   if (venda.tipoParcela === 'reduzida') {
-    const taxaTabelaTotal = tabela.reduce((t, item) => t + item.taxa, 0);
-    const valorRetido = arredondar(venda.credito * taxaTabelaTotal * (1 - REGRAS.fatorReduzida));
+    // Retida é a outra metade do total, tabela mais incentivo, para a venda
+    // fechar em 3,5% do valor do evento também na parcela reduzida.
+    const taxaTotal = tabela.reduce((t, item) => t + item.taxa, 0) + faixa.taxaIncentivo;
+    const valorRetido = arredondar(venda.credito * taxaTotal * (1 - REGRAS.fatorReduzida));
     if (venda.situacao === 'cancelado') {
       agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, data: null, valor: valorRetido, status: 'cancelada' });
     } else if (venda.dataFaturamento) {
@@ -680,7 +686,7 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
 }
 
 module.exports = {
-  REGRAS, FAIXAS, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
+  REGRAS, FAIXAS, VERSAO_REGRAS, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
   normalizarVenda, gerarAgenda, regenerarAgenda, recalcularRecebimentos,
   trocarFaixa, atualizarFaixa, chaveDedupe,
   parseCSV, vendasDaBaseServopa, historicoDaServopa, aplicarHistoricoServopa, resumoPainel, agruparFechamentos, dataFechamentoRecebimento, dataRecebimento, proximaDataRecebimento,
