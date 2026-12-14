@@ -275,6 +275,24 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .cm-faixa-card label{display:block;font-size:12px;color:#BDBDBD;font-weight:700;margin-top:8px}
 .cm-faixa-card input,.cm-faixa-card textarea{width:100%;margin-top:4px;background:#1A1A1A;border:1px solid #333;color:#fff;border-radius:8px;padding:8px;font-family:inherit;box-sizing:border-box}
 .cm-faixa-card textarea{min-height:58px;resize:vertical}
+.cm-fechamentos{margin:22px 0}
+.cm-fech-totais{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.cm-fech{background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;margin:10px 0;overflow:hidden}
+.cm-fech.proximo{border:2px solid #FFD54F;box-shadow:0 0 0 2px #111,0 0 0 4px rgba(255,213,79,.35)}
+.cm-fech summary{cursor:pointer;padding:15px 16px;color:#fff;list-style:none}
+.cm-fech summary::-webkit-details-marker{display:none}
+.cm-fech-cab{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.cm-fech-cab b{font-size:16px}
+.cm-fech-meta{color:#BDBDBD;font-size:12px;line-height:1.6;margin-top:4px}
+.cm-fech-total{font-size:22px;font-weight:900;color:#fff;text-align:right}
+.cm-fech-total small{display:block;font-size:11px;color:#9E9E9E;text-transform:uppercase}
+.cm-badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900;text-transform:uppercase;vertical-align:middle;margin-left:8px}
+.cm-badge.recebida{background:#14532D;color:#BBF7D0}
+.cm-badge.a-receber{background:#713F12;color:#FDE68A}
+.cm-badge.prevista{background:#1E3A5F;color:#BFDBFE}
+.cm-badge.proximo{background:#FFD54F;color:#111}
+.cm-fech .cm-table{border-radius:0}
+@media(max-width:700px){.cm-fech-total{text-align:left}.cm-table{display:block;overflow-x:auto}}
 .ds-wrap{max-width:1060px;margin:0 auto}
 .ds-tit{font-size:20px;font-weight:800;color:var(--pt)}
 .ds-sub{font-size:12px;color:var(--prm);margin:4px 0 20px}
@@ -675,9 +693,14 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 <section class="view" id="view-comissoes">
   <div class="cm-wrap">
     <div class="ds-tit">Comissões</div>
-    <div class="ds-sub">Tabela Musado de comissões novos programada no dia 8 do mês seguinte a cada parcela do cliente. Na parcela reduzida Flex, metade da tabela entra no fluxo e a outra metade fica retida até o bem faturar.</div>
+    <div class="ds-sub">Tabela Musado de comissões novos com fechamento quinzenal de comissão e fechamento de incentivo no fim do mês. Na parcela reduzida Flex, metade da tabela entra no fluxo e a outra metade fica retida até o bem faturar.</div>
     <div class="cm-faixas" id="cm-faixas"></div>
     <div class="cm-cards" id="cm-cards"></div>
+    <div class="cm-fechamentos">
+      <h3 style="color:#fff;margin:0">Fechamentos, o geral</h3>
+      <div style="color:#BDBDBD;font-size:13px;margin-top:4px">Todas as suas vendas agrupadas por fechamento, passados e futuros. Clique num fechamento para ver as vendas que compõem ele.</div>
+      <div id="cm-fechamentos"></div>
+    </div>
     <h3 style="color:#fff">Nova venda</h3>
     <form class="cm-form" id="cm-form">
       <input type="hidden" id="cm-id">
@@ -3215,6 +3238,41 @@ async function renderComissoes(mensagem) {
       res.proximos3Meses.slice(1).map(m => '<div class="cm-card"><small>Previsão ' + cmMes(m.mes) + '</small><b>' + fmt(m.total) + '</b>' + detalhe(m) + '</div>').join('') +
       '<div class="cm-card"><small>Metade retida até faturar</small><b>' + fmt(res.totalRetido) + '</b><span style="color:#9E9E9E;font-size:12px">Fora da previsão mensal</span></div>' +
       '<div class="cm-card"><small>Já recebido</small><b>' + fmt(res.totalRecebido) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt((res.recebidoPorTipo || {}).comissao || 0) + '<br>Incentivo ' + fmt((res.recebidoPorTipo || {}).incentivo || 0) + '</span></div>';
+    const fechamentos = res.fechamentos || [];
+    const totaisFech = res.totaisGeraisFechamentos || {};
+    const cmSegmento = s => s === 'automovel' ? 'Automóvel' : (s === 'imovel' ? 'Imóvel' : '-');
+    const cmGrupoCota = x => [x.grupo ? 'Grupo ' + x.grupo : '', x.cota ? 'Cota ' + x.cota : ''].filter(Boolean).join(' · ') || '-';
+    $('cm-fechamentos').innerHTML = fechamentos.length
+      ? '<div class="cm-fech-totais">' +
+        '<div class="cm-card"><small>Total geral dos fechamentos</small><b>' + fmt(totaisFech.total || 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(totaisFech.comissao || 0) + '<br>Incentivo ' + fmt(totaisFech.incentivo || 0) + '<br>Retida liberada ' + fmt(totaisFech.retida || 0) + '</span></div>' +
+        '<div class="cm-card"><small>Recebido</small><b>' + fmt(totaisFech.recebido || 0) + '</b></div>' +
+        '<div class="cm-card"><small>A receber</small><b>' + fmt(totaisFech.aReceber || 0) + '</b></div>' +
+        '<div class="cm-card"><small>Previsto</small><b>' + fmt(totaisFech.previsto || 0) + '</b></div>' +
+        '<div class="cm-card"><small>Fechamentos e vendas</small><b>' + (totaisFech.quantidadeFechamentos || 0) + ' fechamentos</b><span style="color:#9E9E9E;font-size:12px">' + (totaisFech.quantidadeVendas || 0) + ' vendas compondo o geral</span></div>' +
+        ((totaisFech.retidaAguardandoFaturamento || 0) ? '<div class="cm-card"><small>Retida aguardando faturamento</small><b>' + fmt(totaisFech.retidaAguardandoFaturamento) + '</b><span style="color:#9E9E9E;font-size:12px">Fora dos fechamentos até faturar</span></div>' : '') +
+        '</div>' +
+        fechamentos.map(f => {
+          const titulo = f.dataFechamento
+            ? (f.categoria === 'incentivo' ? 'Fechamento de incentivo ' : 'Fechamento quinzenal ') + cmData(f.dataFechamento)
+            : 'Recebido sem data de fechamento';
+          const meta = [
+            f.dataCredito ? 'Crédito estimado ' + cmData(f.dataCredito) : 'Sem data de crédito',
+            f.quantidadeVendas + (f.quantidadeVendas === 1 ? ' venda' : ' vendas'),
+            'Tabela ' + fmt(f.comissao || 0),
+            'Incentivo ' + fmt(f.incentivo || 0),
+            (f.retida || 0) ? 'Retida liberada ' + fmt(f.retida) : '',
+          ].filter(Boolean).join(' · ');
+          return '<details class="cm-fech' + (f.proximo ? ' proximo' : '') + '"' + (f.proximo ? ' open' : '') + '>' +
+            '<summary><div class="cm-fech-cab"><div><b>' + esc(titulo) + '</b>' +
+            (f.proximo ? '<span class="cm-badge proximo">Próximo fechamento</span>' : '') +
+            '<span class="cm-badge ' + esc(f.status) + '">' + cmStatus(f.status) + '</span>' +
+            '<div class="cm-fech-meta">' + esc(meta) + '</div></div>' +
+            '<div class="cm-fech-total"><small>Total do fechamento</small>' + fmt(f.total || 0) + '</div></div></summary>' +
+            '<table class="cm-table"><tr><th>Cliente</th><th>Grupo e cota</th><th>Segmento</th><th>Parcela do cliente</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>' +
+            f.itens.map(x => '<tr><td>' + esc(x.cliente) + '</td><td>' + esc(cmGrupoCota(x)) + '</td><td>' + cmSegmento(x.segmento) + '</td><td>' + (x.parcelaCliente ? x.parcelaCliente + 'ª' : '-') + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td></tr>').join('') +
+            '</table></details>';
+        }).join('')
+      : '<p style="color:#9E9E9E">Nenhum fechamento ainda. Inclua uma venda ou importe a base de produção.</p>';
     $('cm-proximos').innerHTML = res.proximosRecebimentos.length
       ? '<table class="cm-table"><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th><th></th></tr>' +
         res.proximosRecebimentos.map(x => '<tr><td>' + cmData(x.data) + '</td><td>' + esc(x.cliente) + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td><td><button class="cm-btn sec" data-cm-receber="' + esc(x.id) + '">Marcar recebido</button></td></tr>').join('') + '</table>'
