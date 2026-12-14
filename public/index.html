@@ -537,6 +537,31 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .md-item b{display:block;font-size:13px;color:#111;margin-bottom:3px}
 .md-item span{display:block;font-size:12px;color:#666;line-height:1.5}
 
+/* Central de alertas: nota fiscal, follow-up e retornos */
+.al-bell{position:relative}
+.al-badge{position:absolute;top:-6px;right:-6px;background:#B81F2D;color:#fff;border-radius:10px;min-width:19px;padding:1px 5px;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center}
+.al-panel{background:#fff;border:1px solid var(--cb);border-radius:14px;padding:16px;margin:18px auto;max-width:980px;text-align:left;box-shadow:var(--s1)}
+.al-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.al-head h3{font-size:16px;margin:0}
+.al-counts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.al-chip{background:#F6F6F6;border:1px solid var(--cb);border-radius:12px;padding:3px 9px;font-size:11px;font-weight:700;color:#444}
+.al-chip.urg{background:#FDECEA;border-color:#F5C6C2;color:#8a0f1a}
+.al-sub{font-size:12px;color:var(--prm);margin-bottom:10px;line-height:1.5}
+.al-item{display:flex;gap:10px;align-items:center;border:1px solid #eee;border-left:4px solid #BDBDBD;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.al-item.u0,.al-item.u1{border-left-color:#B81F2D;background:#FFF7F7}
+.al-item.u2{border-left-color:#E6A100;background:#FFFBEB}
+.al-ico{font-size:18px;flex:0 0 auto}
+.al-txt{flex:1;min-width:0}
+.al-txt b{display:block;font-size:13px}
+.al-txt small{display:block;font-size:12px;color:var(--prm);line-height:1.5}
+.al-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.al-acts .fm-btn{padding:6px 9px;font-size:11px}
+.al-vazio{font-size:13px;color:var(--prm);padding:8px 0}
+.al-config{display:flex;gap:10px;flex-wrap:wrap;align-items:end;border-top:1px solid #eee;padding-top:12px;margin-top:4px}
+.al-config label{font-size:11px;font-weight:700;color:#555;display:block}
+.al-config input{width:64px;margin-top:4px}
+@media(max-width:760px){.al-item{align-items:flex-start;flex-wrap:wrap}.al-acts{justify-content:flex-start}}
+
 </style>
 </head>
 <body data-view="home">
@@ -575,12 +600,13 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
     <button type="button" data-go="comissoes">Comissões</button>
     <button type="button" id="top-cfg">Integrações</button>
   </nav>
+  <button type="button" class="fm-btn al-bell" id="al-bell" title="Alertas de nota fiscal, follow-up e retornos">🔔 Alertas<span class="al-badge" id="al-badge"></span></button>
   <span class="fm-count" id="fm-top-count"></span>
   <button type="button" class="fm-btn" id="fm-sair">Sair</button>
 </header>
 <nav id="fm-bottomnav" class="fm-bottomnav" aria-label="Navegação inferior" style="display:none">
   <button type="button" data-go="home">Home</button>
-  <button type="button" data-go="dash">Dashboard</button>
+  <button type="button" data-go="dash">Dashboard<span class="sb-badge" id="bn-badge-alertas" style="display:none"></span></button>
   <button type="button" data-go="leads">Leads</button>
   <button type="button" data-go="chat">Chat<span class="sb-badge" id="bn-badge-chat" style="display:none"></span></button>
   <button type="button" data-go="proposta">Proposta</button>
@@ -645,6 +671,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
         <em id="hm-n-prop">—</em>
       </button>
     </div>
+    <div class="al-panel" id="al-home" hidden></div>
     <div class="hm-foot">Os leads e conversas ficam salvos no servidor. Use Integrações › Backup para exportar uma cópia.</div>
   </div>
 </section>
@@ -654,6 +681,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
   <div class="ds-wrap">
     <div class="ds-tit">Dashboard</div>
     <div class="ds-sub" id="ds-data"></div>
+    <div class="al-panel" id="al-dash" style="max-width:none;margin:0 0 18px" hidden></div>
     <div class="ds-cards">
       <div class="ds-card hot">
         <div class="ds-lb">Em carteira</div>
@@ -703,13 +731,13 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 <section class="view" id="view-comissoes">
   <div class="cm-wrap">
     <div class="ds-tit">Comissões</div>
-    <div class="ds-sub">Cada venda fecha em 3,5%: comissão da tabela de 3,0% mais incentivo de 0,5% na 4ª parcela. Na parcela reduzida Flex, metade entra no fluxo e a outra metade fica retida até o bem faturar.</div>
+    <div class="ds-sub">Cada venda fecha em 3,5%: comissão da tabela de 3,0% mais incentivo de 0,5% na 4ª parcela. Relatórios oficiais Servopa de 2026 saem de manhã nas datas quinzena e mensal do calendário, dia de enviar a nota fiscal. Crédito em conta é só estimado. Em 2027, sem calendário oficial, as datas de relatório são estimadas. Na parcela reduzida Flex, metade entra no fluxo e a outra metade fica retida até o bem faturar.</div>
     <div class="cm-cards" id="cm-cards"></div>
     <div class="cm-pendencia-linha" id="cm-pendencia"></div>
     <div class="cm-faixas" id="cm-faixas"></div>
     <details class="cm-detalhes" id="cm-fechamentos-geral">
-      <summary>Ver todos os fechamentos</summary>
-      <div class="cm-detalhes-sub">Todas as suas vendas agrupadas por fechamento, passados e futuros. Clique num fechamento para ver as vendas que compõem ele.</div>
+      <summary>Ver todos os relatórios</summary>
+      <div class="cm-detalhes-sub">Todas as suas vendas agrupadas por relatório, passados e futuros. Em 2026 valem as datas oficiais quinzena e mensal, de manhã. Em 2027 as datas são estimadas. Clique num relatório para ver as vendas que compõem ele.</div>
       <div class="cm-fechamentos"><div id="cm-fechamentos"></div></div>
     </details>
     <details class="cm-detalhes" id="cm-nova-venda">
@@ -732,7 +760,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
     </form>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
       <label class="cm-btn sec" style="cursor:pointer">Importar base de produção Servopa (CSV)<input id="cm-importar" type="file" accept=".csv,text/csv" style="display:none"></label>
-      <label class="cm-btn sec" style="cursor:pointer">Importar histórico de fechamentos Servopa (CSV)<input id="cm-importar-historico" type="file" accept=".csv,text/csv" multiple style="display:none"></label>
+      <label class="cm-btn sec" style="cursor:pointer">Importar histórico de relatórios Servopa (CSV)<input id="cm-importar-historico" type="file" accept=".csv,text/csv" multiple style="display:none"></label>
       <span id="cm-msg" style="color:#BDBDBD;font-size:13px"></span>
     </div>
     </details>
@@ -892,7 +920,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
         <div><label class="fm-lb">Interesse</label><select class="fm-sel" id="lm-interesse"></select></div>
         <div><label class="fm-lb">Valor da carta (R$)</label><input class="fm-in" id="lm-valor" type="number" min="0" step="1000"></div>
       </div>
-      <div><label class="fm-lb">Observações</label><textarea class="fm-ta" id="lm-obs"></textarea></div>
+      <div class="fm-row c2"><div><label class="fm-lb">Próximo retorno</label><input class="fm-in" id="lm-retorno" type="date"></div><div><label class="fm-lb">Observações</label><textarea class="fm-ta" id="lm-obs"></textarea></div></div>
       <div id="lm-meta"></div>
 
       <div class="fm-sec">Tarefas</div>
@@ -2810,7 +2838,7 @@ const entradaId = () => S.etapas.some(e => e.id === S.config.etapaEntrada) ? S.c
 const lead = id => S.leads.find(l => String(l.id) === String(id));
 function novoLeadObj(d) {
   return Object.assign({ id: 'lead-' + (++S.seq), nome: '', telefone: '', email: '', origem: 'Manual', interesse: '', valor: 0,
-    etapa: entradaId(), criado: nowISO(), movido: nowISO(), obs: '', tarefas: [], hist: [] }, d || {});
+    etapa: entradaId(), criado: nowISO(), movido: nowISO(), obs: '', tarefas: [], hist: [], proximoRetorno: '' }, d || {});
 }
 function mover(l, etapaId) {
   if (l.etapa === etapaId) return;
@@ -2839,6 +2867,86 @@ function updBadge() {
   const c = $('fm-top-count'); if (c) c.textContent = S.leads.length + (S.leads.length === 1 ? ' lead' : ' leads') + ' · dados salvos no servidor';
 }
 
+
+/* ───────── Central de alertas: nota fiscal, follow-up e retornos ───────── */
+let ALERTAS = null;
+const brl2 = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function carregarAlertas() {
+  if (!authToken) return;
+  try {
+    ALERTAS = await api('/api/alertas');
+    renderAlertas();
+  } catch (e) { /* central some sem quebrar a tela */ }
+}
+function alertaHTML(a) {
+  const ico = a.tipo === 'nota-fiscal' ? '🧾' : a.tipo === 'retorno' ? '↩️' : '🔁';
+  const quando = a.data ? fdata(a.data + 'T12:00') : '';
+  const valor = a.tipo === 'nota-fiscal' && a.valorPrevisto != null ? ' · fechamento previsto de ' + brl2(a.valorPrevisto) : '';
+  const enviada = a.notaEnviadaEm ? ' · nota enviada em ' + fdata(a.notaEnviadaEm + 'T12:00') : '';
+  const nome = a.nome ? esc(a.nome) + ' · ' : '';
+  let acts = '';
+  if (a.tipo === 'nota-fiscal') {
+    acts += '<button type="button" class="fm-btn pri" data-al-acao="nota-enviada" data-al-id="' + esc(a.id) + '" data-al-valor="' + (a.valorPrevisto == null ? '' : a.valorPrevisto) + '">Marcar nota enviada</button>'
+      + '<button type="button" class="fm-btn" onclick="go(\'comissoes\')">Ver comissões</button>';
+  } else if (a.acao === 'chat') {
+    acts += '<button type="button" class="fm-btn pri" data-al-chat="' + esc(a.leadId) + '">Abrir chat</button>';
+  } else {
+    acts += '<button type="button" class="fm-btn pri" data-al-lead="' + esc(a.leadId) + '">Abrir lead</button>';
+  }
+  acts += '<button type="button" class="fm-btn" data-al-acao="feito" data-al-id="' + esc(a.id) + '">Feito</button>'
+    + '<button type="button" class="fm-btn" data-al-acao="adiar" data-al-id="' + esc(a.id) + '">Adiar 1 dia</button>'
+    + '<button type="button" class="fm-btn" data-al-acao="dispensar" data-al-id="' + esc(a.id) + '">Dispensar</button>';
+  return '<div class="al-item u' + a.urgencia + '"><span class="al-ico">' + ico + '</span>'
+    + '<div class="al-txt"><b>' + nome + esc(a.titulo) + '</b><small>' + esc(a.detalhe || '') + (quando ? ' · ' + quando : '') + valor + enviada + '</small></div>'
+    + '<div class="al-acts">' + acts + '</div></div>';
+}
+function renderAlertas() {
+  const badge = $('al-badge'), bn = $('bn-badge-alertas');
+  if (!ALERTAS) return;
+  const urg = ALERTAS.contadores ? ALERTAS.contadores.urgentes : 0;
+  [badge, bn].forEach(b => { if (!b) return; b.textContent = urg > 99 ? '99+' : urg; b.style.display = urg ? 'flex' : 'none'; });
+  const c = ALERTAS.contadores || {};
+  const cfg = ALERTAS.config || {};
+  const html = '<div class="al-head"><h3>🔔 Alertas</h3><div class="al-counts">'
+    + '<span class="al-chip urg">' + (c.urgentes || 0) + ' urgentes</span>'
+    + '<span class="al-chip">🧾 Nota fiscal ' + (c.notaFiscal || 0) + '</span>'
+    + '<span class="al-chip">🔁 Follow-up ' + (c.followup || 0) + '</span>'
+    + '<span class="al-chip">↩️ Retornos ' + (c.retorno || 0) + '</span></div></div>'
+    + '<div class="al-sub">Vencidos primeiro. Nota fiscal avisa na véspera e no dia do relatório. Nenhum alerta envia mensagem sozinho.</div>'
+    + ((ALERTAS.alertas || []).length ? ALERTAS.alertas.slice(0, 12).map(alertaHTML).join('')
+      + (ALERTAS.alertas.length > 12 ? '<div class="al-vazio">E mais ' + (ALERTAS.alertas.length - 12) + ' alertas na lista completa do Dashboard.</div>' : '')
+      : '<div class="al-vazio">Tudo em dia. Nenhum alerta de nota fiscal, follow-up ou retorno agora.</div>')
+    + '<div class="al-config"><div><label>Follow-up parado, dias</label><input class="fm-in" type="number" min="0" max="90" id="al-cfg-follow" value="' + (cfg.diasFollowup ?? 3) + '"></div>'
+    + '<div><label>Etapa de follow-up, dias</label><input class="fm-in" type="number" min="0" max="90" id="al-cfg-etapa" value="' + (cfg.diasEtapaFollowup ?? 2) + '"></div>'
+    + '<div><label>Lead quente em Entrada, dias</label><input class="fm-in" type="number" min="0" max="90" id="al-cfg-entrada" value="' + (cfg.diasEntradaQuente ?? 1) + '"></div>'
+    + '<button type="button" class="fm-btn" data-al-config="1">Salvar prazos</button></div>';
+  ['al-home', 'al-dash'].forEach(id => { const el = $(id); if (el) { el.innerHTML = html; el.hidden = false; } });
+}
+async function acaoAlerta(id, acao, valor) {
+  try {
+    ALERTAS = await api('/api/alertas/acao', { method: 'POST', body: JSON.stringify({ id, acao, valor: valor === '' ? null : Number(valor) }) });
+    renderAlertas();
+    toast(acao === 'nota-enviada' ? 'Nota fiscal marcada como enviada.' : acao === 'adiar' ? 'Alerta adiado por 1 dia.' : acao === 'dispensar' ? 'Alerta dispensado.' : 'Alerta marcado como feito.');
+    if (view === 'dash') renderDash();
+  } catch (e) { toast('Não foi possível atualizar o alerta: ' + e.message); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-al-acao],[data-al-chat],[data-al-lead],[data-al-config]');
+  if (!b) return;
+  if (b.dataset.alConfig) {
+    const painel = b.closest('.al-panel');
+    const val = sel => painel ? painel.querySelector(sel).value : '';
+    api('/api/alertas/config', { method: 'POST', body: JSON.stringify({
+      diasFollowup: Number(val('#al-cfg-follow')), diasEtapaFollowup: Number(val('#al-cfg-etapa')), diasEntradaQuente: Number(val('#al-cfg-entrada')) }) })
+      .then(r => { ALERTAS = r; renderAlertas(); toast('Prazos dos alertas salvos.'); })
+      .catch(err => toast('Não foi possível salvar os prazos: ' + err.message));
+    return;
+  }
+  if (b.dataset.alChat) { go('chat'); abrirConversa(b.dataset.alChat); return; }
+  if (b.dataset.alLead) { abrirLead(b.dataset.alLead); return; }
+  acaoAlerta(b.dataset.alId, b.dataset.alAcao, b.dataset.alValor);
+});
+
 /* ───────── Navegação ───────── */
 let view = 'home';
 function go(v) {
@@ -2856,6 +2964,7 @@ function go(v) {
   window.scrollTo(0, 0);
 }
 function renderHome() {
+  carregarAlertas();
   const ativos = S.leads.filter(l => ['fechamento', 'geladeira'].indexOf(l.etapa) < 0).length;
   const conv = S.leads.filter(l => (S.msgs[l.id] || []).length).length;
   $('hm-n-leads').textContent = S.leads.length ? ativos + ' leads ativos · ' + S.leads.length + ' no total' : 'Nenhum lead ainda';
@@ -2872,6 +2981,7 @@ function renderHome() {
    para 'atualizado' (gravado pelo servidor na importação) e por fim 'criado'. */
 const ultMov = l => l.movido || l.atualizado || l.criado;
 function renderDash() {
+  carregarAlertas();
   /* Cartões de métricas */
   const ativos = S.leads.filter(l => ['fechamento', 'geladeira'].indexOf(l.etapa) < 0);
   const somaAtivos = ativos.reduce((s, l) => s + (Number(l.valor) || 0), 0);
@@ -3004,7 +3114,7 @@ function abrirLead(id, etapaId) {
   $('lm-interesse').innerHTML = INTERESSES.map(o => '<option value="' + o + '">' + (o || '—') + '</option>').join('');
   $('lm-nome').value = draft.nome; $('lm-fone').value = draft.telefone; $('lm-email').value = draft.email;
   $('lm-etapa').value = draft.etapa; $('lm-origem').value = draft.origem; $('lm-interesse').value = draft.interesse;
-  $('lm-valor').value = draft.valor || ''; $('lm-obs').value = draft.obs || '';
+  $('lm-valor').value = draft.valor || ''; $('lm-obs').value = draft.obs || ''; $('lm-retorno').value = draft.proximoRetorno || '';
   $('lm-tnova').value = ''; $('lm-tdata').value = '';
   const meta = [];
   if (draft.campanha) meta.push('Campanha: ' + draft.campanha);
@@ -3035,7 +3145,7 @@ function salvarLead() {
   if (!nome) { toast('Informe o nome do lead.'); $('lm-nome').focus(); return; }
   const novo = {
     nome, telefone: $('lm-fone').value.trim(), email: $('lm-email').value.trim(), origem: $('lm-origem').value,
-    interesse: $('lm-interesse').value, valor: parseFloat($('lm-valor').value) || 0, obs: $('lm-obs').value.trim(), tarefas: draft.tarefas || []
+    interesse: $('lm-interesse').value, valor: parseFloat($('lm-valor').value) || 0, obs: $('lm-obs').value.trim(), tarefas: draft.tarefas || [], proximoRetorno: $('lm-retorno').value || ''
   };
   const novaEtapa = $('lm-etapa').value;
   if (draftNovo) {
@@ -3046,7 +3156,7 @@ function salvarLead() {
   } else {
     const l = lead(draft.id); Object.assign(l, novo); mover(l, novaEtapa);
   }
-  save(); fechar('ov-lead'); renderBoard(); renderHome();
+  save(); fechar('ov-lead'); renderBoard(); renderHome(); carregarAlertas();
   toast(draftNovo ? 'Lead criado.' : 'Lead atualizado.');
 }
 function excluirLead() {
@@ -3214,6 +3324,15 @@ const cmData = iso => iso ? iso.split('-').reverse().join('/') : 'aguardando fat
 const cmMes = mes => { const n = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return n[Number(mes.slice(5,7))-1] + '/' + mes.slice(0,4); };
 const cmTipo = t => ({ comissao: 'Comissão da tabela', incentivo: 'Incentivo Musado', bonus: 'Bônus', retida: 'Metade retida' }[t] || t);
 const cmStatus = s => ({ prevista: 'Prevista', 'a-receber': 'A receber', recebida: 'Recebida', parcial: 'Parcial', retida: 'Retida', cancelada: 'Cancelada' }[s] || s);
+const cmRelatorioTitulo = f => {
+  if (!f || !(f.dataRelatorio || f.dataFechamento)) return 'Recebido sem data de relatório';
+  const tipo = f.tipoRelatorio === 'mensal' ? 'Relatório mensal'
+    : f.tipoRelatorio === 'quinzena' ? 'Relatório quinzena'
+    : f.tipoRelatorio === 'incentivo' ? 'Incentivo de fim de mês'
+    : 'Relatório histórico';
+  const oficial = f.relatorioOficial ? ' · oficial' + (f.periodoRelatorio ? ' · ' + f.periodoRelatorio : '') : ' · estimado';
+  return tipo + ' ' + cmData(f.dataRelatorio || f.dataFechamento) + oficial;
+};
 async function renderComissoes(mensagem) {
   try {
     const r = await api('/api/comissoes');
@@ -3250,16 +3369,16 @@ async function renderComissoes(mensagem) {
     document.querySelectorAll('[data-cm-faixa-salvar]').forEach(b => b.onclick = () => cmSalvarFaixa(b.dataset.cmFaixaSalvar));
     if (mensagem) $('cm-msg').textContent = mensagem;
     const detalhe = m => '<span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(m.comissao || 0) + '<br>Incentivo ' + fmt(m.incentivo || 0) + ((m.retida || 0) ? '<br>Retida liberada ' + fmt(m.retida) : '') + '</span>';
-    const proxFech = res.proximoFechamento;
+    const proxFech = res.proximoRelatorio || res.proximoFechamento;
     $('cm-cards').innerHTML =
-      '<div class="cm-card" style="border:2px solid #FFD54F"><small>Próximo fechamento' + (proxFech ? ' · ' + cmData(proxFech.dataFechamento) : '') + '</small><b>' + fmt(proxFech ? proxFech.total : 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">' +
-        (proxFech ? 'Crédito estimado ' + cmData(proxFech.dataCredito) + '<br>' + proxFech.quantidadeVendas + (proxFech.quantidadeVendas === 1 ? ' venda' : ' vendas') + ' · Tabela ' + fmt(proxFech.comissao || 0) + ' · Incentivo ' + fmt(proxFech.incentivo || 0) + ((proxFech.retida || 0) ? ' · Retida liberada ' + fmt(proxFech.retida) : '') : 'Nenhum fechamento futuro programado') + '</span></div>' +
+      '<div class="cm-card" style="border:2px solid #FFD54F"><small>Próximo relatório' + (proxFech ? ' · ' + cmData(proxFech.dataRelatorio || proxFech.dataFechamento) : '') + '</small><b>' + fmt(proxFech ? proxFech.total : 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">' +
+        (proxFech ? esc(cmRelatorioTitulo(proxFech)) + '<br>Enviar nota fiscal em ' + cmData(proxFech.dataEnvioNotaFiscal || proxFech.dataRelatorio || proxFech.dataFechamento) + (proxFech.relatorioEstimado ? ' (data estimada)' : '') + '<br>Crédito estimado ' + cmData(proxFech.dataCreditoEstimado || proxFech.dataCredito) + '<br>' + proxFech.quantidadeVendas + (proxFech.quantidadeVendas === 1 ? ' venda' : ' vendas') + ' · Tabela ' + fmt(proxFech.comissao || 0) + ' · Incentivo ' + fmt(proxFech.incentivo || 0) + ((proxFech.retida || 0) ? ' · Retida liberada ' + fmt(proxFech.retida) : '') : 'Nenhum relatório futuro programado') + '</span></div>' +
       res.proximos3Meses.map((m, i) => '<div class="cm-card"><small>' + (i === 0 ? 'A receber neste mês' : 'Previsão') + ' · ' + cmMes(m.mes) + '</small><b>' + fmt(m.total) + '</b>' + detalhe(m) + '</div>').join('') +
       '<div class="cm-card"><small>Metade retida até faturar</small><b>' + fmt(res.totalRetido) + '</b><span style="color:#9E9E9E;font-size:12px">Fora da previsão mensal</span></div>' +
       '<div class="cm-card"><small>Já recebido</small><b>' + fmt(res.totalRecebido) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt((res.recebidoPorTipo || {}).comissao || 0) + '<br>Incentivo ' + fmt((res.recebidoPorTipo || {}).incentivo || 0) + '</span></div>';
     const pend = res.pendenciasConferencia || {};
     $('cm-pendencia').textContent = pend.quantidadeFechamentos
-      ? 'Pendência de conferência: ' + fmt(pend.totalAReceber || 0) + ' em ' + pend.quantidadeFechamentos + ' fechamento(s) passado(s) a receber, provável relatório faltante. Detalhes em Ver todos os fechamentos.'
+      ? 'Pendência de conferência: ' + fmt(pend.totalAReceber || 0) + ' em ' + pend.quantidadeFechamentos + ' relatório(s) passado(s) a receber, provável relatório faltante. Detalhes em Ver todos os relatórios.'
       : '';
     const fechamentos = res.fechamentos || [];
     const totaisFech = res.totaisGeraisFechamentos || {};
@@ -3267,19 +3386,18 @@ async function renderComissoes(mensagem) {
     const cmGrupoCota = x => [x.grupo ? 'Grupo ' + x.grupo : '', x.cota ? 'Cota ' + x.cota : ''].filter(Boolean).join(' · ') || '-';
     $('cm-fechamentos').innerHTML = fechamentos.length
       ? '<div class="cm-fech-totais">' +
-        '<div class="cm-card"><small>Total geral dos fechamentos</small><b>' + fmt(totaisFech.total || 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(totaisFech.comissao || 0) + '<br>Incentivo ' + fmt(totaisFech.incentivo || 0) + '<br>Retida liberada ' + fmt(totaisFech.retida || 0) + '</span></div>' +
+        '<div class="cm-card"><small>Total geral dos relatórios</small><b>' + fmt(totaisFech.total || 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(totaisFech.comissao || 0) + '<br>Incentivo ' + fmt(totaisFech.incentivo || 0) + '<br>Retida liberada ' + fmt(totaisFech.retida || 0) + '</span></div>' +
         '<div class="cm-card"><small>Recebido</small><b>' + fmt(totaisFech.recebido || 0) + '</b></div>' +
         '<div class="cm-card"><small>A receber</small><b>' + fmt(totaisFech.aReceber || 0) + '</b></div>' +
         '<div class="cm-card"><small>Previsto</small><b>' + fmt(totaisFech.previsto || 0) + '</b></div>' +
-        '<div class="cm-card"><small>Fechamentos e vendas</small><b>' + (totaisFech.quantidadeFechamentos || 0) + ' fechamentos</b><span style="color:#9E9E9E;font-size:12px">' + (totaisFech.quantidadeVendas || 0) + ' vendas compondo o geral</span></div>' +
-        ((totaisFech.retidaAguardandoFaturamento || 0) ? '<div class="cm-card"><small>Retida aguardando faturamento</small><b>' + fmt(totaisFech.retidaAguardandoFaturamento) + '</b><span style="color:#9E9E9E;font-size:12px">Fora dos fechamentos até faturar</span></div>' : '') +
+        '<div class="cm-card"><small>Relatórios e vendas</small><b>' + (totaisFech.quantidadeFechamentos || 0) + ' relatórios</b><span style="color:#9E9E9E;font-size:12px">' + (totaisFech.quantidadeVendas || 0) + ' vendas compondo o geral</span></div>' +
+        ((totaisFech.retidaAguardandoFaturamento || 0) ? '<div class="cm-card"><small>Retida aguardando faturamento</small><b>' + fmt(totaisFech.retidaAguardandoFaturamento) + '</b><span style="color:#9E9E9E;font-size:12px">Fora dos relatórios até faturar</span></div>' : '') +
         '</div>' +
         fechamentos.map(f => {
-          const titulo = f.dataFechamento
-            ? (f.categoria === 'incentivo' ? 'Fechamento de incentivo ' : 'Fechamento quinzenal ') + cmData(f.dataFechamento)
-            : 'Recebido sem data de fechamento';
+          const titulo = cmRelatorioTitulo(f);
           const meta = [
-            f.dataCredito ? 'Crédito estimado ' + cmData(f.dataCredito) : 'Sem data de crédito',
+            f.dataRelatorio ? 'Enviar nota fiscal em ' + cmData(f.dataEnvioNotaFiscal || f.dataRelatorio) + (f.relatorioEstimado ? ' (data estimada)' : '') : '',
+            (f.dataCreditoEstimado || f.dataCredito) ? 'Crédito estimado ' + cmData(f.dataCreditoEstimado || f.dataCredito) : 'Sem data de crédito estimado',
             f.quantidadeVendas + (f.quantidadeVendas === 1 ? ' venda' : ' vendas'),
             'Tabela ' + fmt(f.comissao || 0),
             'Incentivo ' + fmt(f.incentivo || 0),
@@ -3288,25 +3406,25 @@ async function renderComissoes(mensagem) {
           ].filter(Boolean).join(' · ');
           return '<details class="cm-fech' + (f.proximo ? ' proximo' : '') + (f.pendenciaConferencia ? ' pendencia' : '') + '">' +
             '<summary><div class="cm-fech-cab"><div><b>' + esc(titulo) + '</b>' +
-            (f.proximo ? '<span class="cm-badge proximo">Próximo fechamento</span>' : '') +
+            (f.proximo ? '<span class="cm-badge proximo">Próximo relatório</span>' : '') +
             (f.pendenciaConferencia ? '<span class="cm-badge pendencia">Pendência de conferência</span>' : '') +
             '<span class="cm-badge ' + esc(f.status) + '">' + cmStatus(f.status) + '</span>' +
             '<div class="cm-fech-meta">' + esc(meta) + '</div></div>' +
-            '<div class="cm-fech-total"><small>Total do fechamento</small>' + fmt(f.total || 0) + '</div></div></summary>' +
+            '<div class="cm-fech-total"><small>Total do relatório</small>' + fmt(f.total || 0) + '</div></div></summary>' +
             '<table class="cm-table"><tr><th>Cliente</th><th>Grupo e cota</th><th>Segmento</th><th>Parcela do cliente</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>' +
             f.itens.map(x => '<tr><td>' + esc(x.cliente) + '</td><td>' + esc(cmGrupoCota(x)) + '</td><td>' + cmSegmento(x.segmento) + '</td><td>' + (x.parcelaCliente ? x.parcelaCliente + 'ª' : '-') + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td></tr>').join('') +
             '</table></details>';
         }).join('')
-      : '<p style="color:#9E9E9E">Nenhum fechamento ainda. Inclua uma venda ou importe a base de produção.</p>';
+      : '<p style="color:#9E9E9E">Nenhum relatório ainda. Inclua uma venda ou importe a base de produção.</p>';
     $('cm-proximos').innerHTML = res.proximosRecebimentos.length
-      ? '<table class="cm-table"><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th><th></th></tr>' +
-        res.proximosRecebimentos.map(x => '<tr><td>' + cmData(x.data) + '</td><td>' + esc(x.cliente) + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td><td><button class="cm-btn sec" data-cm-receber="' + esc(x.id) + '">Marcar recebido</button></td></tr>').join('') + '</table>'
+      ? '<table class="cm-table"><tr><th>Relatório</th><th>Crédito estimado</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th><th></th></tr>' +
+        res.proximosRecebimentos.map(x => '<tr><td>' + esc(cmRelatorioTitulo(x)) + '</td><td>' + cmData(x.dataCreditoEstimado || x.data) + '</td><td>' + esc(x.cliente) + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td><td><button class="cm-btn sec" data-cm-receber="' + esc(x.id) + '">Marcar recebido</button></td></tr>').join('') + '</table>'
       : '<p style="color:#9E9E9E">Nenhum recebimento programado ainda. Inclua uma venda ou importe a base de produção.</p>';
     $('cm-vendas').innerHTML = CM.vendas.length
       ? '<table class="cm-table"><tr><th>Cliente</th><th>Venda</th><th>Segmento</th><th>Crédito</th><th>Parcela</th><th>Faixa</th><th>Pagas</th><th>Situação</th><th>Agenda</th><th></th></tr>' +
         CM.vendas.map(v => {
           const ag = CM.recebimentos.filter(x => x.vendaId === v.id);
-          const agenda = ag.map(x => cmTipo(x.tipo) + (x.parcelaCliente ? ' · parcela ' + x.parcelaCliente : '') + ' ' + fmt(x.valor) + ' em ' + cmData(x.data) + ' (' + cmStatus(x.status) + ')' +
+          const agenda = ag.map(x => cmTipo(x.tipo) + (x.parcelaCliente ? ' · parcela ' + x.parcelaCliente : '') + ' ' + fmt(x.valor) + ' · ' + esc(cmRelatorioTitulo(x)) + ' · crédito estimado ' + cmData(x.dataCreditoEstimado || x.data) + ' (' + cmStatus(x.status) + ')' +
             (x.status === 'recebida' ? ' <button class="cm-btn sec" data-cm-desfazer="' + esc(x.id) + '">Desfazer</button>' : '')).join('<br>');
           return '<tr><td>' + esc(v.cliente) + '</td><td>' + cmData(v.dataVenda) + '</td><td>' + (v.segmento === 'automovel' ? 'Automóvel' : 'Imóvel') + '</td><td>' + fmt(v.credito) + '</td><td>' + (v.tipoParcela === 'reduzida' ? 'Reduzida' : 'Cheia') + '</td><td>' + esc(((CM.config && CM.config.faixas[v.faixa]) || {}).nome || v.faixa || '') + '</td><td>' + v.parcelasPagas + '</td><td>' + (v.situacao === 'cancelado' ? 'Cancelado' : 'Ativo') + '</td><td>' + agenda + '</td>' +
             '<td><button class="cm-btn sec" data-cm-editar="' + esc(v.id) + '">Editar</button> <button class="cm-btn sec" data-cm-excluir="' + esc(v.id) + '">Excluir</button></td></tr>';
@@ -3779,6 +3897,7 @@ function bind() {
   $('lead-sync').onclick = async () => { await sincronizar(false); };
   $('lead-demo').onclick = demo;
   $('lead-q').addEventListener('input', renderBoard); $('lead-origem').addEventListener('change', renderBoard);
+  const bell = $('al-bell'); if (bell) bell.onclick = () => go('dash');
   $('lm-save').onclick = salvarLead; $('lm-del').onclick = excluirLead;
   $('lm-chat').onclick = () => { const id = draft.id; fechar('ov-lead'); go('chat'); abrirConversa(id); };
   $('lm-prop').onclick = () => propostaDe(draft.id);
