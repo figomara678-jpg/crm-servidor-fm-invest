@@ -295,6 +295,13 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .cm-badge.pendencia{background:#7F1D1D;color:#FECACA}
 .cm-fech.pendencia{border:1px dashed #B91C1C}
 .cm-fech .cm-table{border-radius:0}
+.cm-pendencia-linha{color:#FCA5A5;font-size:13px;margin:2px 0 14px}
+.cm-detalhes{background:#141414;border:1px solid #2A2A2A;border-radius:12px;padding:14px 16px;margin:16px 0}
+.cm-detalhes>summary{cursor:pointer;color:#fff;font-weight:900;font-size:16px;list-style:none}
+.cm-detalhes>summary::-webkit-details-marker{display:none}
+.cm-detalhes>summary::after{content:'  ▸';color:#FFD54F}
+.cm-detalhes[open]>summary::after{content:'  ▾'}
+.cm-detalhes-sub{color:#BDBDBD;font-size:13px;margin-top:4px}
 @media(max-width:700px){.cm-fech-total{text-align:left}.cm-table{display:block;overflow-x:auto}}
 .ds-wrap{max-width:1060px;margin:0 auto}
 .ds-tit{font-size:20px;font-weight:800;color:var(--pt)}
@@ -696,15 +703,18 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 <section class="view" id="view-comissoes">
   <div class="cm-wrap">
     <div class="ds-tit">Comissões</div>
-    <div class="ds-sub">Tabela Musado de comissões novos com fechamento quinzenal de comissão e fechamento de incentivo no fim do mês. Na parcela reduzida Flex, metade da tabela entra no fluxo e a outra metade fica retida até o bem faturar.</div>
-    <div class="cm-faixas" id="cm-faixas"></div>
+    <div class="ds-sub">Cada venda fecha em 3,5%: comissão da tabela de 3,0% mais incentivo de 0,5% na 4ª parcela. Na parcela reduzida Flex, metade entra no fluxo e a outra metade fica retida até o bem faturar.</div>
     <div class="cm-cards" id="cm-cards"></div>
-    <div class="cm-fechamentos">
-      <h3 style="color:#fff;margin:0">Fechamentos, o geral</h3>
-      <div style="color:#BDBDBD;font-size:13px;margin-top:4px">Todas as suas vendas agrupadas por fechamento, passados e futuros. Clique num fechamento para ver as vendas que compõem ele.</div>
-      <div id="cm-fechamentos"></div>
-    </div>
-    <h3 style="color:#fff">Nova venda</h3>
+    <div class="cm-pendencia-linha" id="cm-pendencia"></div>
+    <div class="cm-faixas" id="cm-faixas"></div>
+    <details class="cm-detalhes" id="cm-fechamentos-geral">
+      <summary>Ver todos os fechamentos</summary>
+      <div class="cm-detalhes-sub">Todas as suas vendas agrupadas por fechamento, passados e futuros. Clique num fechamento para ver as vendas que compõem ele.</div>
+      <div class="cm-fechamentos"><div id="cm-fechamentos"></div></div>
+    </details>
+    <details class="cm-detalhes" id="cm-nova-venda">
+      <summary>Nova venda e importações</summary>
+      <h3 style="color:#fff">Nova venda</h3>
     <form class="cm-form" id="cm-form">
       <input type="hidden" id="cm-id">
       <label>Cliente<input id="cm-cliente" required></label>
@@ -725,10 +735,15 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
       <label class="cm-btn sec" style="cursor:pointer">Importar histórico de fechamentos Servopa (CSV)<input id="cm-importar-historico" type="file" accept=".csv,text/csv" multiple style="display:none"></label>
       <span id="cm-msg" style="color:#BDBDBD;font-size:13px"></span>
     </div>
-    <h3 style="color:#fff">Próximos recebimentos</h3>
-    <div id="cm-proximos"></div>
-    <h3 style="color:#fff;margin-top:24px">Vendas e agenda completa</h3>
-    <div id="cm-vendas"></div>
+    </details>
+    <details class="cm-detalhes" id="cm-proximos-detalhes">
+      <summary>Próximos recebimentos</summary>
+      <div id="cm-proximos" style="margin-top:12px"></div>
+    </details>
+    <details class="cm-detalhes" id="cm-vendas-detalhes">
+      <summary>Vendas e agenda completa</summary>
+      <div id="cm-vendas" style="margin-top:12px"></div>
+    </details>
   </div>
 </section>
 
@@ -3209,17 +3224,16 @@ async function renderComissoes(mensagem) {
     const pct = v => String(Math.round(Number(v || 0) * 10000) / 100).replace('.', ',');
     $('cm-faixas').innerHTML =
       '<b style="color:#fff;font-size:16px">Programa Musado de incentivo de vendas</b>' +
-      '<div style="color:#BDBDBD;font-size:13px;margin-top:4px">Clique na faixa quando subir de nível. O incentivo e a última parcela de imóvel são recalculados nos recebimentos ainda não recebidos, preservando o que já caiu. Faixa amarela não recebe incentivo.</div>' +
+      '<div style="color:#BDBDBD;font-size:13px;margin-top:4px">Clique na faixa quando subir de nível. Recebimentos ainda não recebidos são recalculados, preservando o que já caiu. Faixa amarela não recebe incentivo.</div>' +
       '<div class="cm-faixa-botoes">' + ordemFaixas.map(id => { const f = cfg.faixas[id] || {}; const atual = cfg.faixaAtual === id;
         return '<button type="button" class="cm-faixa-btn' + (atual ? ' atual' : '') + '" data-cm-faixa="' + id + '" style="background:' + esc(f.cor || '#333') + '">' + esc(f.nome || id) + '<small>' + (atual ? 'Faixa atual' : 'Clique para ativar') + ' · incentivo ' + pct(f.taxaIncentivo) + '% na ' + (f.parcelaIncentivo || '-') + 'ª parcela</small></button>'; }).join('') + '</div>' +
-      '<div class="cm-faixa-grid">' + ordemFaixas.map(id => { const f = cfg.faixas[id] || {};
+      '<details class="cm-detalhes" style="margin:12px 0 0"><summary>Editar metas e incentivo das faixas</summary><div class="cm-faixa-grid">' + ordemFaixas.map(id => { const f = cfg.faixas[id] || {};
         return '<div class="cm-faixa-card" style="border-top-color:' + esc(f.cor || '#555') + '"><b style="color:#fff">' + esc(f.nome || id) + (cfg.faixaAtual === id ? ' · atual' : '') + '</b>' +
         '<div style="color:#BDBDBD;font-size:12px;line-height:1.55;margin-top:6px">' +
         'Venda imóvel ' + fmt(f.metaVendaImovel || 0) + ' · retenção imóvel 36m ' + pct(f.retencaoImovel36m) + '%<br>' +
         'Venda móvel ' + fmt(f.metaVendaMovel || 0) + ' · retenção móvel 18m ' + pct(f.retencaoMovel18m) + '%<br>' +
         'Parcelas pagas ' + pct(f.parcelasPagasPct) + '% · parceria ' + (f.tempoParceriaMeses || 0) + ' meses<br>' +
-        'Incentivo ' + pct(f.taxaIncentivo) + '% na ' + (f.parcelaIncentivo || '-') + 'ª parcela' +
-        (id === 'preta' ? '<br>Última comissão de imóvel na 12ª parcela' : '<br>Última comissão de imóvel na 18ª parcela') +
+        'Incentivo ' + pct(f.taxaIncentivo) + '% na ' + (f.parcelaIncentivo || '-') + 'ª parcela, fechando 3,5% por venda' +
         '</div>' +
         '<label>Meta venda imóvel (R$)<input data-cm-faixa-campo="' + id + ':metaVendaImovel" type="number" min="0" step="1000" value="' + Number(f.metaVendaImovel || 0) + '"></label>' +
         '<label>Retenção imóvel 36m (%)<input data-cm-faixa-campo="' + id + ':retencaoImovel36m" type="number" min="0" max="100" step="0.01" value="' + pct(f.retencaoImovel36m) + '"></label>' +
@@ -3230,17 +3244,23 @@ async function renderComissoes(mensagem) {
         '<label>Incentivo Musado (%)<input data-cm-faixa-campo="' + id + ':taxaIncentivo" type="number" min="0" max="100" step="0.01" value="' + pct(f.taxaIncentivo) + '"></label>' +
         '<label>Parcela de pagamento do incentivo<input data-cm-faixa-campo="' + id + ':parcelaIncentivo" type="number" min="1" max="60" step="1" value="' + Number(f.parcelaIncentivo || 1) + '"></label>' +
         '<label>Observação da regra<textarea data-cm-faixa-obs="' + id + '">' + esc(f.observacao || '') + '</textarea></label>' +
-        '<button type="button" class="cm-btn" style="margin-top:10px" data-cm-faixa-salvar="' + id + '">Salvar dados da faixa</button></div>'; }).join('') + '</div>' +
-      '<div style="color:#BDBDBD;font-size:12px;margin-top:10px">Tabela novos: imóvel 0,5% nas parcelas 1, 2, 4, 5, 6 e 7, mais 0,5% na 12ª na faixa preta ou na 18ª nas demais. Móvel 1,0% nas parcelas 1, 3 e 5, mais 0,5% na 10ª. Total da tabela 3,5% nos dois segmentos.</div>';
+        '<button type="button" class="cm-btn" style="margin-top:10px" data-cm-faixa-salvar="' + id + '">Salvar dados da faixa</button></div>'; }).join('') + '</div></details>' +
+      '<div style="color:#BDBDBD;font-size:12px;margin-top:10px">Imóvel: comissão de 0,5% nas parcelas 1, 2, 4, 5, 6 e 7. Móvel: comissão de 1,0% nas parcelas 1, 3 e 5. Incentivo de 0,5% na 4ª parcela fecha 3,5% por venda nos dois segmentos.</div>';
     document.querySelectorAll('[data-cm-faixa]').forEach(b => b.onclick = () => cmTrocarFaixa(b.dataset.cmFaixa));
     document.querySelectorAll('[data-cm-faixa-salvar]').forEach(b => b.onclick = () => cmSalvarFaixa(b.dataset.cmFaixaSalvar));
     if (mensagem) $('cm-msg').textContent = mensagem;
     const detalhe = m => '<span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(m.comissao || 0) + '<br>Incentivo ' + fmt(m.incentivo || 0) + ((m.retida || 0) ? '<br>Retida liberada ' + fmt(m.retida) : '') + '</span>';
+    const proxFech = res.proximoFechamento;
     $('cm-cards').innerHTML =
-      '<div class="cm-card"><small>A receber neste mês · ' + cmMes(res.mesAtual.mes) + '</small><b>' + fmt(res.mesAtual.total) + '</b>' + detalhe(res.mesAtual) + '</div>' +
-      res.proximos3Meses.slice(1).map(m => '<div class="cm-card"><small>Previsão ' + cmMes(m.mes) + '</small><b>' + fmt(m.total) + '</b>' + detalhe(m) + '</div>').join('') +
+      '<div class="cm-card" style="border:2px solid #FFD54F"><small>Próximo fechamento' + (proxFech ? ' · ' + cmData(proxFech.dataFechamento) : '') + '</small><b>' + fmt(proxFech ? proxFech.total : 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">' +
+        (proxFech ? 'Crédito estimado ' + cmData(proxFech.dataCredito) + '<br>' + proxFech.quantidadeVendas + (proxFech.quantidadeVendas === 1 ? ' venda' : ' vendas') + ' · Tabela ' + fmt(proxFech.comissao || 0) + ' · Incentivo ' + fmt(proxFech.incentivo || 0) + ((proxFech.retida || 0) ? ' · Retida liberada ' + fmt(proxFech.retida) : '') : 'Nenhum fechamento futuro programado') + '</span></div>' +
+      res.proximos3Meses.map((m, i) => '<div class="cm-card"><small>' + (i === 0 ? 'A receber neste mês' : 'Previsão') + ' · ' + cmMes(m.mes) + '</small><b>' + fmt(m.total) + '</b>' + detalhe(m) + '</div>').join('') +
       '<div class="cm-card"><small>Metade retida até faturar</small><b>' + fmt(res.totalRetido) + '</b><span style="color:#9E9E9E;font-size:12px">Fora da previsão mensal</span></div>' +
       '<div class="cm-card"><small>Já recebido</small><b>' + fmt(res.totalRecebido) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt((res.recebidoPorTipo || {}).comissao || 0) + '<br>Incentivo ' + fmt((res.recebidoPorTipo || {}).incentivo || 0) + '</span></div>';
+    const pend = res.pendenciasConferencia || {};
+    $('cm-pendencia').textContent = pend.quantidadeFechamentos
+      ? 'Pendência de conferência: ' + fmt(pend.totalAReceber || 0) + ' em ' + pend.quantidadeFechamentos + ' fechamento(s) passado(s) a receber, provável relatório faltante. Detalhes em Ver todos os fechamentos.'
+      : '';
     const fechamentos = res.fechamentos || [];
     const totaisFech = res.totaisGeraisFechamentos || {};
     const cmSegmento = s => s === 'automovel' ? 'Automóvel' : (s === 'imovel' ? 'Imóvel' : '-');
@@ -3252,7 +3272,6 @@ async function renderComissoes(mensagem) {
         '<div class="cm-card"><small>A receber</small><b>' + fmt(totaisFech.aReceber || 0) + '</b></div>' +
         '<div class="cm-card"><small>Previsto</small><b>' + fmt(totaisFech.previsto || 0) + '</b></div>' +
         '<div class="cm-card"><small>Fechamentos e vendas</small><b>' + (totaisFech.quantidadeFechamentos || 0) + ' fechamentos</b><span style="color:#9E9E9E;font-size:12px">' + (totaisFech.quantidadeVendas || 0) + ' vendas compondo o geral</span></div>' +
-        ((totaisFech.pendenciaConferencia || 0) ? '<div class="cm-card"><small>Pendência de conferência</small><b>' + fmt(totaisFech.pendenciaConferencia) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">' + (totaisFech.quantidadePendenciasConferencia || 0) + ' fechamento(s) passado(s) a receber<br>Provável relatório faltante</span></div>' : '') +
         ((totaisFech.retidaAguardandoFaturamento || 0) ? '<div class="cm-card"><small>Retida aguardando faturamento</small><b>' + fmt(totaisFech.retidaAguardandoFaturamento) + '</b><span style="color:#9E9E9E;font-size:12px">Fora dos fechamentos até faturar</span></div>' : '') +
         '</div>' +
         fechamentos.map(f => {
@@ -3267,7 +3286,7 @@ async function renderComissoes(mensagem) {
             (f.retida || 0) ? 'Retida liberada ' + fmt(f.retida) : '',
             f.status === 'parcial' ? 'Recebido ' + fmt(f.recebido || 0) + ' · A receber ' + fmt(f.aReceber || 0) + ' · Previsto ' + fmt(f.previsto || 0) : '',
           ].filter(Boolean).join(' · ');
-          return '<details class="cm-fech' + (f.proximo ? ' proximo' : '') + (f.pendenciaConferencia ? ' pendencia' : '') + '"' + (f.proximo ? ' open' : '') + '>' +
+          return '<details class="cm-fech' + (f.proximo ? ' proximo' : '') + (f.pendenciaConferencia ? ' pendencia' : '') + '">' +
             '<summary><div class="cm-fech-cab"><div><b>' + esc(titulo) + '</b>' +
             (f.proximo ? '<span class="cm-badge proximo">Próximo fechamento</span>' : '') +
             (f.pendenciaConferencia ? '<span class="cm-badge pendencia">Pendência de conferência</span>' : '') +
@@ -3330,6 +3349,7 @@ function cmEditar(id) {
   $('cm-segmento').value = v.segmento; $('cm-credito').value = v.credito; $('cm-tipo').value = v.tipoParcela;
   $('cm-grupo').value = v.grupo || ''; $('cm-cota').value = v.cota || ''; $('cm-pagas').value = v.parcelasPagas;
   $('cm-situacao').value = v.situacao; $('cm-faturamento').value = v.dataFaturamento || ''; $('cm-dia').value = v.diaRecebimento || 8;
+  const secao = $('cm-nova-venda'); if (secao) secao.open = true;
   window.scrollTo(0, 0);
 }
 async function cmExcluir(id) {
