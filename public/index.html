@@ -810,6 +810,146 @@ html[data-theme="light"] #parc-destaque [style*="color:#E6C877" i],html[data-the
 html[data-theme="light"] #parc-destaque [style*="color:#A5D6A7" i]{color:#14532D!important}
 @media(max-width:760px){html[data-theme="light"] .tema-box{align-items:flex-start}.tema-opcoes{margin-left:0}}
 
+/* ===== BOTÕES NO PADRÃO DA DEMO APROVADA (2026-12-14) =====
+   Demo: raio 10px, respiro 10x14, peso 700, secundário em superfície
+   com borda de 1px e principal em degradê dourado com texto preto.
+   Só visual: nenhuma função do sistema real é travada. */
+button{font-family:inherit;font-weight:700;border-radius:10px;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s,filter .15s,transform .1s,box-shadow .15s}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none!important;filter:none!important}
+button:focus-visible{outline:3px solid rgba(201,168,76,.65);outline-offset:2px}
+
+/* Ações comuns e secundárias */
+.fm-btn,.btn-l,.cm-btn.sec,.btn-proj,.fid-opt,.dil-opt,.tema-opcoes button,.ch-quick button,.kc-mais,.md-item{
+  border:1px solid #333!important;background:#1C1C1C!important;color:#fff!important;
+  border-radius:10px!important;padding:10px 14px!important;font-size:13px;font-weight:700!important;
+  letter-spacing:normal!important;text-transform:none!important;box-shadow:none}
+.fm-btn:hover:not(:disabled),.btn-l:hover:not(:disabled),.cm-btn.sec:hover:not(:disabled),.btn-proj:hover:not(:disabled),
+.fid-opt:hover:not(:disabled),.dil-opt:hover:not(:disabled),.tema-opcoes button:hover:not(:disabled),
+.ch-quick button:hover:not(:disabled),.kc-mais:hover:not(:disabled),.md-item:hover:not(:disabled){
+  border-color:#C9A84C!important;color:#E6C877!important;background:#222222!important}
+.fid-opt{font-size:16px!important;padding:10px 8px!important}
+.dil-opt{text-align:left;line-height:1.35}
+.md-item{text-align:left}.md-item b{color:#fff}.md-item span{color:#BDBDBD}
+.kc-mais{border-style:dashed!important;width:100%}
+
+/* Principais dourados, como o botão primário da demo */
+.fm-btn.pri,.au-btn,.btn-f,.btn-sim,.btn-prop,.cm-btn:not(.sec){
+  border:1px solid transparent!important;background:linear-gradient(135deg,#E6C877,#C9A84C)!important;
+  color:#000!important;border-radius:10px!important;padding:10px 14px!important;
+  font-size:13px;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important;box-shadow:none}
+.au-btn{padding:12px 14px!important;font-size:15px!important}
+.btn-f,.btn-sim{width:100%}
+.fm-btn.pri:hover:not(:disabled),.au-btn:hover:not(:disabled),.btn-f:hover:not(:disabled),.btn-sim:hover:not(:disabled),
+.btn-prop:hover:not(:disabled),.cm-btn:not(.sec):hover:not(:disabled){filter:brightness(1.07);box-shadow:none}
+.btn-pdf{background:linear-gradient(135deg,#E6C877,#C9A84C)!important;color:#000!important}
+.btn-print{border:1px solid #333!important;background:#1C1C1C!important;color:#fff!important;border-radius:10px!important;
+  padding:10px 14px!important;font-size:13px;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important}
+.btn-print:hover:not(:disabled){border-color:#C9A84C!important;color:#E6C877!important;background:#222!important}
+
+/* Perigo e ações destrutivas */
+.fm-btn.dng{border-color:rgba(255,107,107,.55)!important;color:#FF8A8A!important;background:rgba(255,107,107,.08)!important}
+.fm-btn.dng:hover:not(:disabled){border-color:#FF6B6B!important;color:#FFB3B3!important;background:rgba(255,107,107,.16)!important}
+
+/* Pequenos de ação */
+.al-acts .fm-btn,.et-i .fm-btn,.fm-topbar .fm-btn,.ch-quick button{padding:7px 11px!important;font-size:12px!important;border-radius:10px!important}
+.tr-i button,#prop-lead-banner button{border:1px solid #333;background:#1C1C1C;color:#E8E8E8;border-radius:10px;padding:6px 10px;font-size:12px}
+.tr-i button:hover,#prop-lead-banner button:hover{border-color:#C9A84C;color:#E6C877}
+.kc-add{width:26px;height:26px;border:1px solid #333!important;background:#1C1C1C!important;color:#E6C877!important;
+  border-radius:10px!important;font-size:16px;line-height:1;padding:0}
+.kc-add:hover{background:#C9A84C!important;color:#000!important;border-color:#C9A84C!important}
+
+/* Navegação, abas e opções selecionadas */
+.fm-nav button,.fm-bottomnav button{border:1px solid transparent;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700}
+.fm-nav button:hover,.fm-bottomnav button:hover{background:#1C1C1C;color:#fff}
+.fm-nav button.on,.fm-bottomnav button.on,.sb-item.on{background:#C9A84C!important;color:#000!important;border-color:#C9A84C}
+.fm-bottomnav button{padding:9px 2px;font-size:11px}
+.sb-item{border:1px solid transparent;border-radius:10px;padding:10px 0 8px;font-weight:700}
+.sb-item:hover{background:#1C1C1C;color:#fff}
+.sb-brand{border-radius:10px}
+.tabs{gap:6px;padding:6px;border-radius:14px}
+.tab{border:1px solid #333!important;background:#1C1C1C!important;color:#BDBDBD!important;border-radius:10px!important;
+  padding:10px 12px!important;font-size:13px;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important}
+.tab:hover:not(.on){background:#222!important;color:#fff!important;border-color:#C9A84C!important}
+.tab.on{background:#C9A84C!important;color:#000!important;border-color:#C9A84C!important}
+.fm-tabs{gap:6px;border-bottom:1px solid #333;padding-bottom:6px}
+.fm-tab{border:1px solid #333;background:#1C1C1C;color:#BDBDBD;border-radius:10px;padding:10px 14px;
+  font-size:13px;font-weight:700;letter-spacing:normal;text-transform:none;margin-bottom:0}
+.fm-tab:hover{border-color:#C9A84C;color:#E6C877}
+.fm-tab.on{background:#C9A84C;color:#000;border-color:#C9A84C}
+.tema-opcoes button.on,.fid-opt.on,.dil-opt.on,.btn-proj.on{background:#C9A84C!important;border-color:#C9A84C!important;color:#000!important}
+.tema-opcoes button.on:hover,.fid-opt.on:hover,.dil-opt.on:hover,.btn-proj.on:hover{color:#000!important;filter:brightness(1.05)}
+
+/* Fechar, cards clicáveis e linhas clicáveis */
+.mclose,.fm-x{width:36px;height:36px;border:1px solid #333!important;background:#1C1C1C!important;color:#fff!important;
+  border-radius:10px!important;font-size:16px;padding:0}
+.mclose:hover,.fm-x:hover{background:#C9A84C!important;color:#000!important;border-color:#C9A84C!important}
+.hm-card{border:1px solid #333!important;border-top:4px solid #C9A84C!important;border-radius:16px!important;padding:20px 22px;font-weight:700}
+.hm-card:hover{border-color:#C9A84C!important;transform:translateY(-2px)}
+.ds-frow,.ds-item{border-radius:10px;padding:10px 12px}
+.ds-frow:hover,.ds-item:hover{background:#1C1C1C!important}
+.cm-faixa-btn{border-radius:10px;padding:14px 10px;font-weight:700}
+.cm-faixa-btn:hover:not(:disabled){filter:brightness(1.08)}
+
+/* Modo claro nos mesmos moldes da demo */
+html[data-theme="light"] .fm-btn,html[data-theme="light"] .btn-l,html[data-theme="light"] .cm-btn.sec,
+html[data-theme="light"] .btn-proj,html[data-theme="light"] .fid-opt,html[data-theme="light"] .dil-opt,
+html[data-theme="light"] .tema-opcoes button,html[data-theme="light"] .ch-quick button,
+html[data-theme="light"] .kc-mais,html[data-theme="light"] .md-item,html[data-theme="light"] .btn-print{
+  border:1px solid #DDD2B8!important;background:#F1EAD9!important;color:#171717!important}
+html[data-theme="light"] .fm-btn:hover:not(:disabled),html[data-theme="light"] .btn-l:hover:not(:disabled),
+html[data-theme="light"] .cm-btn.sec:hover:not(:disabled),html[data-theme="light"] .btn-proj:hover:not(:disabled),
+html[data-theme="light"] .fid-opt:hover:not(:disabled),html[data-theme="light"] .dil-opt:hover:not(:disabled),
+html[data-theme="light"] .tema-opcoes button:hover:not(:disabled),html[data-theme="light"] .ch-quick button:hover:not(:disabled),
+html[data-theme="light"] .kc-mais:hover:not(:disabled),html[data-theme="light"] .md-item:hover:not(:disabled),
+html[data-theme="light"] .btn-print:hover:not(:disabled){
+  border-color:#9A7B24!important;color:#7A5B00!important;background:#FBF3DE!important}
+html[data-theme="light"] .md-item b{color:#171717}html[data-theme="light"] .md-item span{color:#5C5C5C}
+html[data-theme="light"] .fm-btn.pri,html[data-theme="light"] .au-btn,html[data-theme="light"] .btn-f,
+html[data-theme="light"] .btn-sim,html[data-theme="light"] .btn-prop,html[data-theme="light"] .cm-btn:not(.sec),
+html[data-theme="light"] .btn-pdf{background:linear-gradient(135deg,#E6C877,#C9A84C)!important;color:#000!important;border-color:transparent!important}
+html[data-theme="light"] .fm-btn.dng{border-color:#E5A3A3!important;color:#A11D1D!important;background:#FFF5F5!important}
+html[data-theme="light"] .fm-btn.dng:hover:not(:disabled){border-color:#C0392B!important;color:#8F1D1D!important;background:#FDECEC!important}
+html[data-theme="light"] .tr-i button,html[data-theme="light"] #prop-lead-banner button{
+  border-color:#DDD2B8;background:#F1EAD9;color:#2A251C}
+html[data-theme="light"] .tr-i button:hover,html[data-theme="light"] #prop-lead-banner button:hover{border-color:#9A7B24;color:#7A5B00}
+html[data-theme="light"] .kc-add{border-color:#DDD2B8!important;background:#F1EAD9!important;color:#7A5B00!important}
+html[data-theme="light"] .kc-add:hover{background:#C9A84C!important;color:#000!important;border-color:#9A7B24!important}
+html[data-theme="light"] .fm-nav button:hover,html[data-theme="light"] .fm-bottomnav button:hover,
+html[data-theme="light"] .sb-item:hover{background:#F1E8D2;color:#171717}
+html[data-theme="light"] .fm-nav button.on,html[data-theme="light"] .fm-bottomnav button.on,
+html[data-theme="light"] .sb-item.on{background:#C9A84C!important;color:#000!important;border-color:#9A7B24}
+html[data-theme="light"] .tab,html[data-theme="light"] .fm-tab{
+  border:1px solid #DDD2B8!important;background:#F1EAD9!important;color:#5C5548!important}
+html[data-theme="light"] .tab:hover:not(.on),html[data-theme="light"] .fm-tab:hover{
+  background:#FBF3DE!important;color:#171717!important;border-color:#9A7B24!important}
+html[data-theme="light"] .tab.on,html[data-theme="light"] .fm-tab.on{
+  background:#C9A84C!important;color:#000!important;border-color:#9A7B24!important}
+html[data-theme="light"] .fm-tabs{border-bottom-color:#DDD3BE}
+html[data-theme="light"] .tema-opcoes button.on,html[data-theme="light"] .fid-opt.on,
+html[data-theme="light"] .dil-opt.on,html[data-theme="light"] .btn-proj.on{
+  background:#C9A84C!important;border-color:#9A7B24!important;color:#000!important}
+html[data-theme="light"] .mclose,html[data-theme="light"] .fm-x{
+  border:1px solid #DDD2B8!important;background:#F1EAD9!important;color:#171717!important}
+html[data-theme="light"] .mclose:hover,html[data-theme="light"] .fm-x:hover{
+  background:#C9A84C!important;color:#000!important;border-color:#9A7B24!important}
+html[data-theme="light"] .hm-card{border-color:#DDD3BE!important;border-top-color:#C9A84C!important}
+html[data-theme="light"] .hm-card:hover{border-color:#9A7B24!important}
+html[data-theme="light"] .ds-frow:hover,html[data-theme="light"] .ds-item:hover{background:#FBF7EE!important}
+/* Botões com estilo inline antigo na proposta */
+#painel-projeto button,#mover-proj td button{border-radius:10px!important;padding:7px 11px!important;font-weight:700!important}
+#painel-projeto button{border:1px solid rgba(0,0,0,.25)!important}
+#mover-proj td button{border:1px solid #333!important;background:#1C1C1C!important;color:#E8E8E8!important}
+#mover-proj td button:hover{border-color:#FF6B6B!important;color:#FFB3B3!important}
+html[data-theme="light"] #mover-proj td button{border-color:#DDD2B8!important;background:#F1EAD9!important;color:#2A251C!important}
+html[data-theme="light"] #mover-proj td button:hover{border-color:#C0392B!important;color:#8F1D1D!important;background:#FDECEC!important}
+@media(max-width:760px){
+  .fm-btn,.btn-l,.cm-btn,.btn-f,.btn-sim,.btn-prop,.btn-print{padding:10px 12px!important}
+  .fm-topbar .fm-btn{padding:7px 10px!important;font-size:11px!important}
+  .al-acts .fm-btn{padding:7px 10px!important}
+}
+
 </style>
 </head>
 <body data-view="home">
