@@ -3,14 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Consórcio Servopa – Fm Invest</title>
+<title>Fm Invest CRM</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
 <style>
 :root{
-  --vm:#B81F2D;--vme:#8A0F1A;--vmc:#d93545;
+  --vm:#C9A84C;--vme:#A8842F;--vmc:#E6C877;--gold:#C9A84C;--gold2:#E6C877;--bg:#050505;--surf:#141414;--surf2:#1C1C1C;--line:#333333;--txt:#FFFFFF;--mut:#BDBDBD;
   --pr:#C0C0C0;--prc:#E8E8E8;--prm:#9E9E9E;
   --pt:#111111;--pts:#1E1E1E;
   --cf:#F2F2F2;--cb:#D0D0D0;--br:#FFFFFF;
-  --az:#1565C0;--azc:#90CAF9;
+  --az:#8A6D2F;--azc:#E6C877;
   --vd:#2E7D32;--vdc:#A5D6A7;
   --s1:0 2px 12px rgba(0,0,0,.12);
   --s2:0 4px 24px rgba(0,0,0,.18);
@@ -46,7 +50,7 @@ header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justi
 /* TABS */
 .tabs{display:flex;margin-bottom:18px;background:var(--br);border-radius:8px;overflow:hidden;box-shadow:var(--s1)}
 .tab{flex:1;padding:12px 8px;border:none;background:var(--br);color:var(--prm);font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:.6px;border-bottom:3px solid transparent;transition:all .2s;font-family:inherit}
-.tab.on{color:var(--vm);border-bottom-color:var(--vm);background:#FFF5F5}
+.tab.on{color:var(--vm);border-bottom-color:var(--vm);background:#1C1C1C}
 .tab:hover:not(.on){background:var(--cf);color:var(--pts)}
 
 .ct{font-size:12px;color:var(--prm);margin-bottom:12px;font-weight:600}
@@ -97,8 +101,8 @@ header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justi
 .dil-opt{background:var(--cf);border:2px solid var(--cb);border-radius:8px;padding:10px 12px;
   font-size:13px;font-weight:700;color:var(--prm);cursor:pointer;transition:all .2s;
   font-family:inherit;width:100%;text-align:left;line-height:1.3}
-.dil-opt:hover{border-color:#1565C0;color:#1565C0}
-.dil-opt.on{background:#1565C0;border-color:#1565C0;color:#fff}
+.dil-opt:hover{border-color:#8A6D2F;color:#8A6D2F}
+.dil-opt.on{background:#8A6D2F;border-color:#8A6D2F;color:#fff}
 .btn-proj{background:var(--cf);border:2px solid var(--cb);border-radius:7px;
   padding:9px 14px;font-size:12px;font-weight:700;color:var(--prm);cursor:pointer;
   font-family:inherit;transition:all .2s;white-space:nowrap}
@@ -140,12 +144,12 @@ header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justi
 .rv.grn{color:var(--vdc)}
 
 /* PÓS-CONTEMPLAÇÃO */
-.pcbox{background:linear-gradient(135deg,#0D2137 0%,#1a3a5c 100%);border-radius:10px;padding:15px 18px;margin-bottom:14px;border:1px solid var(--az)}
+.pcbox{background:linear-gradient(135deg,#141414 0%,#1C1C1C 100%);border-radius:10px;padding:15px 18px;margin-bottom:14px;border:1px solid var(--az)}
 .pctit{color:var(--azc);font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:10px}
 .pcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .pcl{font-size:9px;color:var(--azc);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
 .pcv{font-size:15px;font-weight:800;color:#fff;margin-top:2px}
-.pcv.hl{color:#FFD54F;font-size:18px}
+.pcv.hl{color:#E6C877;font-size:18px}
 
 /* SEGURO TOGGLE */
 .seg-info{background:var(--cf);border:1px solid var(--cb);border-radius:8px;padding:12px 15px;margin-bottom:14px;font-size:12px;color:var(--pts);line-height:1.5}
@@ -179,10 +183,10 @@ header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justi
 .tabt th{background:var(--pt);color:var(--prc);padding:9px 11px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;white-space:nowrap}
 .tabt th:first-child{text-align:left}
 .tabt td{padding:8px 11px;text-align:right;border-bottom:1px solid var(--cb);white-space:nowrap}
-.tabt td:first-child{text-align:left;font-weight:700;color:var(--vm);background:#FFF5F5}
+.tabt td:first-child{text-align:left;font-weight:700;color:var(--vm);background:#1C1C1C}
 .tabt tr:last-child td{border-bottom:none}
-.tabt tr:hover td{background:#FFF5F5}
-.tabt tr:hover td:first-child{background:#FFEDED}
+.tabt tr:hover td{background:#1C1C1C}
+.tabt tr:hover td:first-child{background:#2A2108}
 
 /* FOOTER MODAL */
 .mfoot{padding:0 24px 22px;display:flex;gap:10px}
@@ -190,7 +194,7 @@ header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justi
 .btn-print:hover{background:var(--pts)}
 .btn-prop{flex:2;padding:11px;background:linear-gradient(135deg,var(--vm) 0%,var(--vme) 100%);color:var(--br);border:none;border-radius:7px;font-size:12px;font-weight:800;cursor:pointer;text-transform:uppercase;letter-spacing:.7px;transition:all .2s;font-family:inherit}
 .btn-prop:hover{box-shadow:0 4px 16px rgba(184,31,45,.45)}
-.btn-pdf{background:linear-gradient(135deg,#1565C0 0%,#0D47A1 100%) !important}
+.btn-pdf{background:linear-gradient(135deg,#8A6D2F 0%,#6B5518 100%) !important}
 .btn-pdf:hover{box-shadow:0 4px 16px rgba(21,101,192,.5) !important}
 
 /* TOGGLE */
@@ -216,7 +220,7 @@ header{background:var(--pt);padding:0 32px;display:flex;align-items:center;justi
 .sb-brand.sb-logo{width:64px;height:38px;background:#fff;padding:5px 6px}
 .sb-brand.sb-logo img{width:100%;height:100%;object-fit:contain;display:block}
 .sb-item{width:64px;padding:9px 0 7px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:4px;
-  color:#9E9E9E;font-size:10px;font-weight:700;cursor:pointer;border:none;background:none;position:relative;font-family:inherit;
+  color:#BDBDBD;font-size:10px;font-weight:700;cursor:pointer;border:none;background:none;position:relative;font-family:inherit;
   letter-spacing:.2px;transition:background .15s,color .15s}
 .sb-item svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sb-item:hover{color:#fff;background:#1E1E1E}
@@ -255,20 +259,20 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .cm-wrap{max-width:1100px;margin:0 auto}
 .cm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
 .cm-card{background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;padding:16px}
-.cm-card small{color:#9E9E9E;font-weight:700;text-transform:uppercase;font-size:11px}
+.cm-card small{color:#BDBDBD;font-weight:700;text-transform:uppercase;font-size:11px}
 .cm-card b{display:block;font-size:24px;color:#fff;margin-top:6px}
 .cm-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;padding:16px;margin:16px 0}
 .cm-form label{font-size:12px;color:#BDBDBD;font-weight:700}
 .cm-form input,.cm-form select{width:100%;margin-top:4px;background:#111;border:1px solid #333;color:#fff;border-radius:8px;padding:9px;font-family:inherit}
-.cm-btn{background:#B81F2D;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;font-family:inherit}
+.cm-btn{background:#C9A84C;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;font-family:inherit}
 .cm-btn.sec{background:#2A2A2A}
 .cm-table{width:100%;border-collapse:collapse;background:#1A1A1A;border-radius:12px;overflow:hidden}
 .cm-table th,.cm-table td{padding:10px;border-bottom:1px solid #2A2A2A;text-align:left;font-size:13px;color:#E0E0E0}
-.cm-table th{color:#9E9E9E;text-transform:uppercase;font-size:11px}
+.cm-table th{color:#BDBDBD;text-transform:uppercase;font-size:11px}
 .cm-faixas{background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;padding:16px;margin:16px 0}
 .cm-faixa-botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
 .cm-faixa-btn{border:3px solid transparent;border-radius:10px;padding:14px 10px;color:#fff;font-weight:900;cursor:pointer;font-family:inherit;font-size:15px}
-.cm-faixa-btn.atual{border-color:#FFD54F;box-shadow:0 0 0 2px #111,0 0 0 5px #FFD54F}
+.cm-faixa-btn.atual{border-color:#E6C877;box-shadow:0 0 0 2px #111,0 0 0 5px #E6C877}
 .cm-faixa-btn small{display:block;font-weight:700;margin-top:4px;opacity:.92}
 .cm-faixa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
 .cm-faixa-card{background:#111;border:1px solid #2A2A2A;border-top:5px solid #555;border-radius:10px;padding:12px}
@@ -278,19 +282,19 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .cm-fechamentos{margin:22px 0}
 .cm-fech-totais{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
 .cm-fech{background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;margin:10px 0;overflow:hidden}
-.cm-fech.proximo{border:2px solid #FFD54F;box-shadow:0 0 0 2px #111,0 0 0 4px rgba(255,213,79,.35)}
+.cm-fech.proximo{border:2px solid #E6C877;box-shadow:0 0 0 2px #111,0 0 0 4px rgba(255,213,79,.35)}
 .cm-fech summary{cursor:pointer;padding:15px 16px;color:#fff;list-style:none}
 .cm-fech summary::-webkit-details-marker{display:none}
 .cm-fech-cab{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
 .cm-fech-cab b{font-size:16px}
 .cm-fech-meta{color:#BDBDBD;font-size:12px;line-height:1.6;margin-top:4px}
 .cm-fech-total{font-size:22px;font-weight:900;color:#fff;text-align:right}
-.cm-fech-total small{display:block;font-size:11px;color:#9E9E9E;text-transform:uppercase}
+.cm-fech-total small{display:block;font-size:11px;color:#BDBDBD;text-transform:uppercase}
 .cm-badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900;text-transform:uppercase;vertical-align:middle;margin-left:8px}
 .cm-badge.recebida{background:#14532D;color:#BBF7D0}
 .cm-badge.a-receber{background:#713F12;color:#FDE68A}
-.cm-badge.prevista{background:#1E3A5F;color:#BFDBFE}
-.cm-badge.proximo{background:#FFD54F;color:#111}
+.cm-badge.prevista{background:#2A2108;color:#F5D98B}
+.cm-badge.proximo{background:#E6C877;color:#111}
 .cm-badge.parcial{background:#4A2C6D;color:#E9D5FF}
 .cm-badge.pendencia{background:#7F1D1D;color:#FECACA}
 .cm-fech.pendencia{border:1px dashed #B91C1C}
@@ -299,7 +303,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .cm-detalhes{background:#141414;border:1px solid #2A2A2A;border-radius:12px;padding:14px 16px;margin:16px 0}
 .cm-detalhes>summary{cursor:pointer;color:#fff;font-weight:900;font-size:16px;list-style:none}
 .cm-detalhes>summary::-webkit-details-marker{display:none}
-.cm-detalhes>summary::after{content:'  ▸';color:#FFD54F}
+.cm-detalhes>summary::after{content:'  ▸';color:#E6C877}
 .cm-detalhes[open]>summary::after{content:'  ▾'}
 .cm-detalhes-sub{color:#BDBDBD;font-size:13px;margin-top:4px}
 @media(max-width:700px){.cm-fech-total{text-align:left}.cm-table{display:block;overflow-x:auto}}
@@ -360,7 +364,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .lt-tot{margin-left:auto;font-size:12px;font-weight:700;color:var(--prm)}
 .kb{display:flex;gap:12px;overflow-x:auto;padding:14px 18px 22px;height:calc(100vh - 58px);align-items:flex-start}
 .kc{flex:0 0 296px;display:flex;flex-direction:column;max-height:100%;min-height:0}
-.kc-h{padding:9px 12px 8px;border-bottom:3px solid #64B5F6;background:#fff;border-radius:6px 6px 0 0;position:relative}
+.kc-h{padding:9px 12px 8px;border-bottom:3px solid #E6C877;background:#fff;border-radius:6px 6px 0 0;position:relative}
 .kc-n{font-size:11px;font-weight:800;color:var(--pt);text-transform:uppercase;letter-spacing:.7px;text-align:center}
 .kc-s{font-size:11px;color:var(--prm);text-align:center;margin-top:2px}
 .kc-add{position:absolute;right:8px;top:8px;border:none;background:var(--cf);color:var(--prm);width:22px;height:22px;border-radius:50%;
@@ -371,12 +375,12 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .kcard{background:#fff;border:1px solid var(--cb);border-radius:4px;padding:8px 10px;margin-bottom:7px;cursor:pointer;font-size:12px}
 .kcard:hover{border-color:var(--vm);box-shadow:var(--s1)}
 .kcard.drag{opacity:.4}
-.kc-top{display:flex;justify-content:space-between;gap:8px;color:#555}
+.kc-top{display:flex;justify-content:space-between;gap:8px;color:#BDBDBD}
 .kc-nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kc-data{color:var(--prm);font-size:11px;white-space:nowrap}
 .kc-id{display:block;color:var(--az);font-size:13px;margin:3px 0 4px;font-weight:600}
 .kc-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px}
-.kc-tag{background:var(--cf);border-radius:3px;padding:1px 6px;font-size:10px;color:#555;border:1px solid var(--cb)}
+.kc-tag{background:var(--cf);border-radius:3px;padding:1px 6px;font-size:10px;color:#BDBDBD;border:1px solid var(--cb)}
 .kc-tag.val{color:var(--vd);font-weight:700}
 .kc-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px}
 .kc-sem{color:#E0A030}
@@ -385,11 +389,11 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .kc-dias{color:var(--prm)}
 .kc-dias.old{color:#E91E63}
 .kc-msg{margin-top:6px;background:#E3EEF9;border-radius:12px;padding:3px 10px;font-size:11px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kc-msg.nl{background:#FFE9EC;font-weight:700}
+.kc-msg.nl{background:#3A2E10;font-weight:700}
 .kc-mais{width:100%;border:1px dashed var(--cb);background:none;border-radius:4px;padding:7px;font-size:11px;color:var(--prm);cursor:pointer;font-family:inherit}
 .kc-mais:hover{border-color:var(--vm);color:var(--vm)}
 .kc-vazio{font-size:11px;color:var(--prm);text-align:center;padding:14px 6px}
-.lt-empty{background:#FFF8E1;border-bottom:1px solid #FFE082;padding:10px 18px;font-size:12px;color:#6D5400;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lt-empty{background:#2A2108;border-bottom:1px solid #FFE082;padding:10px 18px;font-size:12px;color:#6D5400;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* MODAIS DO CRM */
 .fm-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1100;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
@@ -415,13 +419,13 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .fm-pane{display:none}
 .fm-pane.on{display:block}
 .fm-note{background:var(--cf);border-left:4px solid var(--az);border-radius:6px;padding:10px 14px;font-size:12px;color:#444;line-height:1.6;margin-bottom:14px}
-.fm-note.warn{border-left-color:#E0A030;background:#FFF8E1}
-.fm-note.ok{border-left-color:var(--vd);background:#EAF5EA}
-.fm-code{background:#111;color:#C8E6C9;border-radius:8px;padding:12px 14px;font-family:Consolas,monospace;font-size:11px;line-height:1.6;
+.fm-note.warn{border-left-color:#E0A030;background:#2A2108}
+.fm-note.ok{border-left-color:var(--vd);background:#12351F}
+.fm-code{background:#111;color:#14532D;border-radius:8px;padding:12px 14px;font-family:Consolas,monospace;font-size:11px;line-height:1.6;
   overflow-x:auto;white-space:pre;margin:6px 0 12px}
 .fm-st{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:800}
-.fm-st.off{background:#EEE;color:#777}
-.fm-st.on{background:#C8E6C9;color:#1B5E20}
+.fm-st.off{background:#EEE;color:#BDBDBD}
+.fm-st.on{background:#14532D;color:#1B5E20}
 .fm-st.warn{background:#FFF3CD;color:#7A5B00}
 .robo-qr{width:180px;height:180px;border:1px solid var(--cb);border-radius:8px;background:#fff;display:block}
 .robo-lista{font-size:12px;color:#444;line-height:1.7}
@@ -438,7 +442,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 #ch-items{overflow-y:auto;flex:1}
 .ch-it{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;align-items:center}
 .ch-it:hover{background:var(--cf)}
-.ch-it.on{background:#FFF0F0;border-left:4px solid var(--vm);padding-left:10px}
+.ch-it.on{background:#241B08;border-left:4px solid var(--vm);padding-left:10px}
 .ch-av{width:40px;height:40px;border-radius:50%;background:var(--pt);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
 .ch-it .ch-info{flex:1;min-width:0}
 .ch-it b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -454,15 +458,15 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .ch-head .ph{font-size:12px;color:var(--prm)}
 .ch-head .sp{flex:1}
 .ch-head .fm-sel{width:210px;padding:6px 8px;font-size:12px}
-.ch-aviso{background:#FFF8E1;border-bottom:1px solid #FFE082;color:#6D5400;font-size:12px;padding:8px 18px;line-height:1.5}
-.ch-aviso.ok{background:#EAF5EA;border-color:#C8E6C9;color:#1B5E20}
+.ch-aviso{background:#2A2108;border-bottom:1px solid #FFE082;color:#6D5400;font-size:12px;padding:8px 18px;line-height:1.5}
+.ch-aviso.ok{background:#12351F;border-color:#14532D;color:#1B5E20}
 .ch-msgs{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
 .ch-m{display:flex;flex-direction:column;max-width:70%}
 .ch-m.in{align-self:flex-start}
 .ch-m.out{align-self:flex-end;align-items:flex-end}
 .ch-b{padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.5;word-break:break-word}
 .ch-m.in .ch-b{background:#fff;border:1px solid var(--cb);border-top-left-radius:2px}
-.ch-m.out .ch-b{background:#FBE3E5;border:1px solid #F3C2C7;border-top-right-radius:2px}
+.ch-m.out .ch-b{background:#3A2E10;border:1px solid #6B5518;border-top-right-radius:2px}
 .ch-t{font-size:10px;color:var(--prm);margin-top:3px}
 .ch-t a{color:var(--vm);cursor:pointer;font-weight:700}
 .ch-robo-tag{display:inline-block;background:var(--vm);color:#fff;border-radius:9px;padding:1px 7px;font-size:10px;font-weight:800;margin-right:6px}
@@ -472,8 +476,8 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .ch-comp{display:flex;gap:10px;padding:10px 18px 14px;background:#fff;align-items:flex-end}
 .ch-comp textarea{flex:1;border:1.5px solid var(--cb);border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;resize:none;outline:none;min-height:42px;max-height:120px}
 .ch-comp textarea:focus{border-color:var(--vm)}
-#prop-lead-banner{display:none;background:#E3F2FD;border-bottom:1px solid #90CAF9;padding:9px 32px;font-size:12px;color:#0D47A1;font-weight:600;align-items:center;gap:12px}
-#prop-lead-banner button{border:none;background:none;color:#0D47A1;cursor:pointer;font-weight:800}
+#prop-lead-banner{display:none;background:#E3F2FD;border-bottom:1px solid #E6C877;padding:9px 32px;font-size:12px;color:#6B5518;font-weight:600;align-items:center;gap:12px}
+#prop-lead-banner button{border:none;background:none;color:#6B5518;cursor:pointer;font-weight:800}
 @media(max-width:760px){.ch-list{width:100%}.ch-main{display:none}.kc{flex-basis:260px}}
 
 
@@ -489,35 +493,35 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .au-logo{width:260px;max-width:72vw;height:auto;display:block;margin:0 auto 18px}
 .au-card{background:#fff;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.10);padding:26px 26px 22px;text-align:left}
 .au-card h2{font-size:19px;font-weight:800;color:#111;margin-bottom:6px}
-.au-card p.au-desc{font-size:13px;color:#666;line-height:1.55;margin-bottom:18px}
-.au-erro{display:none;background:#FDECEA;color:#8a0f1a;border:1px solid #F5C6C2;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:14px}
-.au-lb{display:block;font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.6px;margin:0 0 5px}
+.au-card p.au-desc{font-size:13px;color:#BDBDBD;line-height:1.55;margin-bottom:18px}
+.au-erro{display:none;background:#3A1414;color:#A8842F;border:1px solid #F5C6C2;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:14px}
+.au-lb{display:block;font-size:11px;font-weight:700;color:#BDBDBD;text-transform:uppercase;letter-spacing:.6px;margin:0 0 5px}
 .au-field{display:flex;align-items:center;gap:9px;border:1.5px solid #D0D0D0;border-radius:8px;padding:0 12px;background:#fff;margin-bottom:14px}
-.au-field:focus-within{border-color:#8a0f1a}
+.au-field:focus-within{border-color:#A8842F}
 .au-field svg{width:18px;height:18px;flex:0 0 18px;stroke:#999;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .au-field input{flex:1;border:none;outline:none;padding:11px 0;font-size:14px;font-family:inherit;color:#111;background:transparent;min-width:0}
-.au-btn{width:100%;background:#8a0f1a;color:#fff;border:none;border-radius:8px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
-.au-btn:hover{background:#6d0b14}
+.au-btn{width:100%;background:#A8842F;color:#fff;border:none;border-radius:8px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+.au-btn:hover{background:#8A6D2F}
 .au-btn:disabled{opacity:.65;cursor:not-allowed}
-.au-foot{font-size:12px;color:#888;line-height:1.6;margin-top:18px;text-align:center}
+.au-foot{font-size:12px;color:#BDBDBD;line-height:1.6;margin-top:18px;text-align:center}
 /* Barra superior (após o login) */
-.fm-topbar{display:none;position:sticky;top:0;z-index:200;background:#111;border-bottom:3px solid #B81F2D;color:#fff;align-items:center;gap:18px;padding:0 18px;height:56px}
+.fm-topbar{display:none;position:sticky;top:0;z-index:200;background:#111;border-bottom:3px solid #C9A84C;color:#fff;align-items:center;gap:18px;padding:0 18px;height:56px}
 .fm-brand{display:flex;align-items:center;gap:10px;min-width:0}
-.fm-brand-mark{width:36px;height:36px;border-radius:9px;background:#B81F2D;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 36px}
-.fm-brand-txt{font-size:11px;color:#9E9E9E;line-height:1.25;white-space:nowrap}
+.fm-brand-mark{width:36px;height:36px;border-radius:9px;background:#C9A84C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 36px}
+.fm-brand-txt{font-size:11px;color:#BDBDBD;line-height:1.25;white-space:nowrap}
 .fm-brand-txt strong{display:block;font-size:14px;color:#fff}
 .fm-nav{display:flex;gap:2px;margin-left:8px}
-.fm-nav button{background:none;border:none;color:#9E9E9E;font-size:13px;font-weight:700;cursor:pointer;padding:8px 12px;border-radius:8px;font-family:inherit;position:relative}
+.fm-nav button{background:none;border:none;color:#BDBDBD;font-size:13px;font-weight:700;cursor:pointer;padding:8px 12px;border-radius:8px;font-family:inherit;position:relative}
 .fm-nav button:hover{color:#fff;background:#1E1E1E}
-.fm-nav button.on{color:#fff;background:#B81F2D}
+.fm-nav button.on{color:#fff;background:#C9A84C}
 .fm-nav .sb-badge{position:absolute;top:0;right:0}
 .fm-count{margin-left:auto;font-size:12px;font-weight:700;color:#C0C0C0;white-space:nowrap}
 .fm-topbar .fm-btn{background:#1E1E1E;border-color:#444;color:#fff}
-.fm-topbar .fm-btn:hover{border-color:#B81F2D;color:#fff}
+.fm-topbar .fm-btn:hover{border-color:#C9A84C;color:#fff}
 /* Navegação inferior (celular) */
-.fm-bottomnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:200;background:#111;border-top:3px solid #B81F2D;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px}
-.fm-bottomnav button{flex:1;background:none;border:none;color:#9E9E9E;font-size:11px;font-weight:700;cursor:pointer;padding:8px 2px;border-radius:8px;font-family:inherit;position:relative}
-.fm-bottomnav button.on{color:#fff;background:#B81F2D}
+.fm-bottomnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:200;background:#111;border-top:3px solid #C9A84C;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px}
+.fm-bottomnav button{flex:1;background:none;border:none;color:#BDBDBD;font-size:11px;font-weight:700;cursor:pointer;padding:8px 2px;border-radius:8px;font-family:inherit;position:relative}
+.fm-bottomnav button.on{color:#fff;background:#C9A84C}
 .fm-bottomnav .sb-badge{position:absolute;top:0;right:calc(50% - 22px)}
 @media(max-width:760px){
   .fm-topbar .fm-nav{display:none}
@@ -528,27 +532,27 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 }
 /* Paginação do simulador */
 .gpag{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0 8px}
-.gpag span{font-size:13px;font-weight:700;color:#555}
+.gpag span{font-size:13px;font-weight:700;color:#BDBDBD}
 /* Modelos de mensagem */
-.md-cat{font-size:11px;font-weight:800;color:#8a0f1a;text-transform:uppercase;letter-spacing:.8px;margin:16px 0 8px}
+.md-cat{font-size:11px;font-weight:800;color:#A8842F;text-transform:uppercase;letter-spacing:.8px;margin:16px 0 8px}
 .md-cat:first-child{margin-top:0}
 .md-item{display:block;width:100%;text-align:left;background:#F7F7F7;border:1px solid #D0D0D0;border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-family:inherit}
-.md-item:hover{border-color:#8a0f1a;background:#FFF5F5}
+.md-item:hover{border-color:#A8842F;background:#1C1C1C}
 .md-item b{display:block;font-size:13px;color:#111;margin-bottom:3px}
-.md-item span{display:block;font-size:12px;color:#666;line-height:1.5}
+.md-item span{display:block;font-size:12px;color:#BDBDBD;line-height:1.5}
 
 /* Central de alertas: nota fiscal, follow-up e retornos */
 .al-bell{position:relative}
-.al-badge{position:absolute;top:-6px;right:-6px;background:#B81F2D;color:#fff;border-radius:10px;min-width:19px;padding:1px 5px;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center}
+.al-badge{position:absolute;top:-6px;right:-6px;background:#C9A84C;color:#fff;border-radius:10px;min-width:19px;padding:1px 5px;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center}
 .al-panel{background:#fff;border:1px solid var(--cb);border-radius:14px;padding:16px;margin:18px auto;max-width:980px;text-align:left;box-shadow:var(--s1)}
 .al-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .al-head h3{font-size:16px;margin:0}
 .al-counts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 .al-chip{background:#F6F6F6;border:1px solid var(--cb);border-radius:12px;padding:3px 9px;font-size:11px;font-weight:700;color:#444}
-.al-chip.urg{background:#FDECEA;border-color:#F5C6C2;color:#8a0f1a}
+.al-chip.urg{background:#3A1414;border-color:#F5C6C2;color:#A8842F}
 .al-sub{font-size:12px;color:var(--prm);margin-bottom:10px;line-height:1.5}
 .al-item{display:flex;gap:10px;align-items:center;border:1px solid #eee;border-left:4px solid #BDBDBD;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
-.al-item.u0,.al-item.u1{border-left-color:#B81F2D;background:#FFF7F7}
+.al-item.u0,.al-item.u1{border-left-color:#C9A84C;background:#FFF7F7}
 .al-item.u2{border-left-color:#E6A100;background:#FFFBEB}
 .al-ico{font-size:18px;flex:0 0 auto}
 .al-txt{flex:1;min-width:0}
@@ -558,9 +562,83 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .al-acts .fm-btn{padding:6px 9px;font-size:11px}
 .al-vazio{font-size:13px;color:var(--prm);padding:8px 0}
 .al-config{display:flex;gap:10px;flex-wrap:wrap;align-items:end;border-top:1px solid #eee;padding-top:12px;margin-top:4px}
-.al-config label{font-size:11px;font-weight:700;color:#555;display:block}
+.al-config label{font-size:11px;font-weight:700;color:#BDBDBD;display:block}
 .al-config input{width:64px;margin-top:4px}
 @media(max-width:760px){.al-item{align-items:flex-start;flex-wrap:wrap}.al-acts{justify-content:flex-start}}
+
+
+/* ===== TEMA OFICIAL FM INVEST: PRETO E DOURADO (2026-12-14) ===== */
+html{background:#050505;color-scheme:dark}
+body{background:#050505!important;color:#fff!important}
+::selection{background:#C9A84C;color:#000}
+a{color:#E6C877}
+#app,.view{background:#050505;color:#fff}
+header,.fm-topbar,#sidebar,.fm-bottomnav{background:#000!important;border-color:#C9A84C!important;color:#fff}
+.fm-brand-logo{width:42px;height:42px;object-fit:cover;border-radius:9px;flex:0 0 42px}
+.fm-brand-txt strong{color:#fff}.fm-brand-txt{color:#C9A84C}
+.fm-nav button{color:#BDBDBD}.fm-nav button:hover{color:#fff;background:#1C1C1C}
+.fm-nav button.on,.sb-item.on{background:#C9A84C!important;color:#000!important}
+.sb-item{color:#BDBDBD}.sb-item:hover{color:#fff;background:#1C1C1C}
+.sb-brand.sb-logo{background:#000!important;width:56px;height:56px;padding:0;overflow:hidden;border:1px solid #333}
+.sb-brand.sb-logo img{object-fit:cover}
+.logo-area img{background:#000!important;padding:0}
+.logo-div{background:#C9A84C!important}.logo-txt{color:#C9A84C}.logo-txt strong{color:#fff}
+.hm-logo{width:min(300px,62vw);border-radius:18px}
+.hm-tit{color:#E6C877}.hm-sub,.hm-foot{color:#BDBDBD}
+.fcard,.tabs,.gcard,.modal,.hm-card,.ds-card,.ds-panel,.fm-md,.al-panel,.au-card,.md-item,.kcard,.ch-head,.ch-quick,.ch-comp,.lt-bar{background:#141414!important;color:#fff!important;border-color:#333!important;box-shadow:0 4px 24px rgba(0,0,0,.55)!important}
+.hm-card,.ds-card{border-top:4px solid #C9A84C!important}
+.hm-card b,.ds-card b,.al-head h3,.al-txt b,.au-card h2{color:#fff!important}
+.hm-card span,.ds-card span,.al-sub,.al-txt small,.au-card p.au-desc,.au-foot{color:#BDBDBD!important}
+.hm-card em,.ftit,.ct strong,.ivl.dst{color:#E6C877!important}
+.hm-card svg{stroke:#C9A84C!important}
+input,select,textarea,.campo input,.campo select,.sc select,.sc input,.fm-in,.fm-sel,.fm-ta,.au-field{background:#0D0D0D!important;color:#fff!important;border-color:#444!important}
+input:focus,select:focus,textarea:focus,.au-field:focus-within{border-color:#C9A84C!important;outline-color:#C9A84C}
+input::placeholder,textarea::placeholder{color:#8A8A8A}
+label,.campo label,.sc label,.au-lb,.al-config label{color:#BDBDBD!important}
+.au-field svg{stroke:#C9A84C}.au-field input{background:transparent!important;border:none!important}
+#auth-screen{background:#000!important;background-image:radial-gradient(circle at 50% 0%,#241B08 0%,#000 55%)!important}
+.au-logo{width:230px;border-radius:18px}
+.au-btn,.btn-f,.btn-sim,.cm-btn,.fm-btn.pri{background:linear-gradient(135deg,#E6C877,#C9A84C 55%,#A8842F)!important;color:#000!important;border:none!important;font-weight:900}
+.au-btn:hover,.btn-f:hover,.btn-sim:hover,.cm-btn:hover{filter:brightness(1.08)}
+.fm-btn,.btn-l,.ch-quick button{background:#1C1C1C!important;color:#fff!important;border:1.5px solid #444!important}
+.fm-btn:hover,.btn-l:hover,.ch-quick button:hover{border-color:#C9A84C!important;color:#E6C877!important}
+.fm-topbar .fm-btn{background:#141414!important;border-color:#444!important;color:#fff!important}
+.tab{background:#141414!important;color:#BDBDBD!important}.tab.on{color:#000!important;background:#C9A84C!important;border-bottom-color:#E6C877!important}.tab:hover:not(.on){background:#1C1C1C!important;color:#fff!important}
+.trow,.tw,.fid-opt,.dil-opt,.btn-proj,.seg-info,.lbox,.li,.kc-tag,.al-chip,.fm-mf,.fm-note{background:#1C1C1C!important;color:#E8E8E8!important;border-color:#333!important}
+.fid-opt.on,.dil-opt.on,.btn-proj.on{background:#C9A84C!important;border-color:#C9A84C!important;color:#000!important}
+.ivl,.pmm strong,.gnum,.mtit{color:#fff!important}.ilb,.tlb,.pmm,.trow-lbl,.ct,.empty,.sec-tit{color:#BDBDBD!important}
+.mhead,.ghead{background:linear-gradient(135deg,#000,#1C1C1C)!important;border-bottom:3px solid #C9A84C!important}
+.msub{color:#C9A84C!important}.mclose{background:#1C1C1C!important;color:#fff!important}.mclose:hover{background:#C9A84C!important;color:#000!important}
+table,.cm-table{background:#141414!important;color:#fff!important}
+th,.cm-table th{color:#E6C877!important;background:#0D0D0D!important}
+td,.cm-table td{color:#E8E8E8!important;border-color:#2A2A2A!important}
+.tabt td:first-child{background:#1C1C1C!important;color:#E6C877!important}.tabt tr:hover td{background:#222!important}
+.ds-bar{background:#2A2A2A!important}.ds-frow:hover,.ds-item:hover{background:#1C1C1C!important}
+.kc-h{background:#141414!important;border-bottom-color:#C9A84C!important;color:#fff!important}
+.kc-add{background:#2A2A2A!important;color:#E6C877!important}
+.kcard{border-color:#333!important}.kcard:hover{border-color:#C9A84C!important}
+.lt-empty,.ch-aviso,.fm-note.warn{background:#2A2108!important;color:#F5D98B!important;border-color:#6B5518!important}
+.ch-wrap{background:#050505!important}.ch-main{background:#0D0D0D!important}.ch-it:hover{background:#1C1C1C!important}.ch-it.on{background:#241B08!important;border-left-color:#C9A84C!important}
+.ch-m.in .ch-b{background:#1C1C1C!important;color:#fff!important;border-color:#333!important}
+.ch-m.out .ch-b{background:#3A2E10!important;color:#FFF3D6!important;border-color:#6B5518!important}
+.al-chip{background:#1C1C1C!important;color:#E8E8E8!important}.al-chip.urg{background:#3A1414!important;border-color:#7F1D1D!important;color:#FECACA!important}
+.al-item{background:#1C1C1C!important;border-color:#333!important;color:#fff!important}
+.al-item.u0,.al-item.u1{border-left-color:#E05252!important;background:#241111!important}
+.al-item.u2{border-left-color:#E6A100!important;background:#241B08!important}
+.al-config{border-top-color:#333!important}
+.al-badge,.sb-badge{background:#C9A84C!important;color:#000!important;border-color:#000!important}
+.cm-card,.cm-form,.cm-faixas,.cm-fech,.cm-detalhes{background:#141414!important;border-color:#333!important}
+.cm-card b,.cm-fech-total,.cm-fech summary,.cm-detalhes>summary{color:#fff!important}
+.cm-card small,.cm-fech-meta,.cm-detalhes-sub{color:#BDBDBD!important}
+.cm-fech.proximo{border-color:#C9A84C!important;box-shadow:0 0 0 2px #000,0 0 0 4px rgba(201,168,76,.45)!important}
+.cm-badge.proximo{background:#C9A84C!important;color:#000!important}
+.cm-faixa-btn.atual{border-color:#E6C877!important;box-shadow:0 0 0 2px #000,0 0 0 5px #E6C877!important}
+.cm-btn.sec{background:#2A2A2A!important;color:#fff!important}
+.md-item:hover{border-color:#C9A84C!important;background:#1C1C1C!important}
+.au-erro{background:#3A1414!important;color:#FECACA!important;border-color:#7F1D1D!important}
+.robo-qr{background:#fff!important}
+::-webkit-scrollbar-track{background:#111!important}::-webkit-scrollbar-thumb{background:#444!important;border-radius:6px}
+@media(max-width:760px){.au-logo{width:190px}.hm-logo{width:min(240px,62vw)}}
 
 </style>
 </head>
@@ -569,7 +647,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 <!-- ═════════ TELA DE ACESSO (versão hospedada) ═════════ -->
 <div id="auth-screen">
   <div class="au-box">
-    <img class="au-logo" src="/logo-servopa.png" alt="Consórcio Servopa">
+    <img class="au-logo" src="/logo-fm-invest.png" alt="Fm Invest">
     <div class="au-card">
       <h2 id="auth-titulo">Entrar no sistema</h2>
       <p class="au-desc" id="auth-desc">Digite seu usuário e senha para ver seus leads e conversas.</p>
@@ -590,7 +668,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 
 <!-- ═════════ BARRA SUPERIOR (só após o login) ═════════ -->
 <header id="fm-topbar" class="fm-topbar" style="display:none">
-  <div class="fm-brand"><span class="fm-brand-mark">FM</span><span class="fm-brand-txt"><strong>Consórcio Servopa</strong>Fm Invest</span></div>
+  <div class="fm-brand"><img class="fm-brand-logo" src="/logo-fm-invest.png" alt="Fm Invest"><span class="fm-brand-txt"><strong>Fm Invest CRM</strong>Consórcio Servopa</span></div>
   <nav class="fm-nav" aria-label="Navegação principal">
     <button type="button" data-go="home">Home</button>
     <button type="button" data-go="dash">Dashboard</button>
@@ -616,7 +694,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 
 
 <aside id="sidebar">
-  <button class="sb-brand sb-logo" data-go="home" title="Início"><img src="/logo-servopa.png" alt="Consórcio Servopa"></button>
+  <button class="sb-brand sb-logo" data-go="home" title="Início"><img src="/logo-fm-invest.png" alt="Fm Invest"></button>
   <button class="sb-item on" data-go="home" title="Início">
     <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Início
   </button>
@@ -650,7 +728,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 <!-- ═════════ INÍCIO ═════════ -->
 <section class="view on" id="view-home">
   <div class="hm-box">
-    <img class="hm-logo" id="hm-logo" src="/logo-servopa.png" alt="Consórcio Servopa">
+    <img class="hm-logo" id="hm-logo" src="/logo-fm-invest.png" alt="Fm Invest">
     <div class="hm-line"></div>
     <div class="hm-tit">Fm Invest · Central de Atendimento</div>
     <div class="hm-sub" id="hm-data"></div>
@@ -988,7 +1066,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
         </div>
         <div class="fm-note" style="margin-top:14px" id="cf-msg" hidden></div>
         <div class="fm-sec">Contrato do servidor (para quem for configurar)</div>
-        <div style="font-size:12px;color:#555;line-height:1.7">O CRM só conversa com estes endereços, sempre com o cabeçalho <code>x-api-key</code>:</div>
+        <div style="font-size:12px;color:#BDBDBD;line-height:1.7">O CRM só conversa com estes endereços, sempre com o cabeçalho <code>x-api-key</code>:</div>
         <div class="fm-code">GET  /health                 → { "ok": true, "meta": true, "whatsapp": true }
 GET  /leads/pendentes        → { "leads": [ { "ext_id", "nome", "telefone", "email",
                                     "campanha", "anuncio", "formulario", "plataforma", "criado" } ] }
@@ -1016,7 +1094,7 @@ POST /teste/lead             → cria um lead fictício na fila (teste de ponta 
 POST /whatsapp/enviar        ← { "telefone": "5541999999999", "text": "…" }   → { "ok": true, "id": "wamid…" }
 GET  /mensagens/pendentes    → { "mensagens": [ { "ext_id", "telefone", "nome", "text", "ts" } ] }
 POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
-        <div style="font-size:12px;color:#555;line-height:1.7">O CRM não depende de um fornecedor específico: o servidor pode falar com a API oficial da Meta (como o <code>crm_servidor.js</code>) ou com outro provedor, desde que respeite esses endereços.</div>
+        <div style="font-size:12px;color:#BDBDBD;line-height:1.7">O CRM não depende de um fornecedor específico: o servidor pode falar com a API oficial da Meta (como o <code>crm_servidor.js</code>) ou com outro provedor, desde que respeite esses endereços.</div>
       </div>
 
       <!-- ROBÔ -->
@@ -1031,8 +1109,8 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
             <div class="fm-sec" style="margin-top:0">Conexão do WhatsApp</div>
             <div id="robo-qr-box">
               <img id="robo-qr" class="robo-qr" alt="QR code do WhatsApp">
-              <div id="robo-qr-vazio" style="font-size:12px;color:#555;margin:8px 0;line-height:1.6" hidden>QR indisponível no momento. Clique em “Atualizar QR” para gerar um novo.</div>
-              <div style="font-size:12px;color:#555;margin:8px 0;line-height:1.6">Escaneie o QR com o WhatsApp do número principal para conectar o robô.</div>
+              <div id="robo-qr-vazio" style="font-size:12px;color:#BDBDBD;margin:8px 0;line-height:1.6" hidden>QR indisponível no momento. Clique em “Atualizar QR” para gerar um novo.</div>
+              <div style="font-size:12px;color:#BDBDBD;margin:8px 0;line-height:1.6">Escaneie o QR com o WhatsApp do número principal para conectar o robô.</div>
               <button class="fm-btn" id="robo-qr-atualizar">Atualizar QR</button>
             </div>
             <div id="robo-conectado-box" hidden>
@@ -1051,7 +1129,7 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
               <button class="fm-btn" id="robo-reagendar">Reagendar próximo envio</button>
             </div>
             <div class="fm-sec">Teste controlado de entrega</div>
-            <div style="font-size:12px;color:#555;line-height:1.6;margin-bottom:8px">Envia uma mensagem curta para um número controlado, sem criar lead e sem mexer na fila. Funciona com o robô pausado. Número de lead é recusado. Com a simulação ligada, nada é enviado de verdade.</div>
+            <div style="font-size:12px;color:#BDBDBD;line-height:1.6;margin-bottom:8px">Envia uma mensagem curta para um número controlado, sem criar lead e sem mexer na fila. Funciona com o robô pausado. Número de lead é recusado. Com a simulação ligada, nada é enviado de verdade.</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
               <input class="fm-in" style="width:auto" type="tel" id="robo-teste-telefone" placeholder="DDD e celular controlado" aria-label="Telefone do número controlado">
               <button class="fm-btn" id="robo-teste-enviar">Enviar teste de entrega</button>
@@ -1104,7 +1182,7 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
           <label class="fm-btn" style="display:inline-block">⬆ Restaurar backup<input type="file" id="bk-imp" accept=".json,application/json" hidden></label>
         </div>
         <div class="fm-sec" style="margin-top:6px">Importar leads de planilha</div>
-        <div style="font-size:12px;color:#555;margin-bottom:8px;line-height:1.6">Arquivo CSV (separado por vírgula ou ponto e vírgula) com cabeçalho. Colunas reconhecidas: nome, telefone, e-mail, origem, interesse, valor, observações. Todos entram na etapa de entrada; telefones ou e-mails já cadastrados são ignorados.</div>
+        <div style="font-size:12px;color:#BDBDBD;margin-bottom:8px;line-height:1.6">Arquivo CSV (separado por vírgula ou ponto e vírgula) com cabeçalho. Colunas reconhecidas: nome, telefone, e-mail, origem, interesse, valor, observações. Todos entram na etapa de entrada; telefones ou e-mails já cadastrados são ignorados.</div>
         <label class="fm-btn" style="display:inline-block">⬆ Escolher CSV<input type="file" id="bk-csv" accept=".csv,text/csv" hidden></label>
         <div class="fm-sec">Limpeza</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1119,9 +1197,9 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
 
 <!-- PAINEL PROJETO -->
 <div id="painel-projeto" style="display:none;position:fixed;bottom:20px;right:20px;z-index:900;
-  width:340px;background:#111;border-radius:12px;border:2px solid #B81F2D;
+  width:340px;background:#111;border-radius:12px;border:2px solid #C9A84C;
   box-shadow:0 8px 32px rgba(0,0,0,.6);font-family:'Segoe UI',Arial,sans-serif">
-  <div style="background:linear-gradient(135deg,#8A0F1A,#B81F2D);padding:12px 16px;border-radius:10px 10px 0 0;
+  <div style="background:linear-gradient(135deg,#A8842F,#C9A84C);padding:12px 16px;border-radius:10px 10px 0 0;
     display:flex;justify-content:space-between;align-items:center">
     <div style="font-size:13px;font-weight:800;color:#fff;letter-spacing:-.2px">📋 Projeto de Consórcio</div>
     <div style="display:flex;gap:8px;align-items:center">
@@ -1141,12 +1219,12 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
   <div style="padding:0 16px 12px">
     <div style="border-top:1px solid #333;padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <div>
-        <div style="font-size:9px;color:#888;text-transform:uppercase;letter-spacing:.5px">Cartas selecionadas</div>
+        <div style="font-size:9px;color:#BDBDBD;text-transform:uppercase;letter-spacing:.5px">Cartas selecionadas</div>
         <div style="font-size:18px;font-weight:800;color:#fff" id="proj-qt">0</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#888;text-transform:uppercase;letter-spacing:.5px">Crédito Total</div>
-        <div style="font-size:16px;font-weight:800;color:#FFD54F" id="proj-total">R$ 0</div>
+        <div style="font-size:9px;color:#BDBDBD;text-transform:uppercase;letter-spacing:.5px">Crédito Total</div>
+        <div style="font-size:16px;font-weight:800;color:#E6C877" id="proj-total">R$ 0</div>
       </div>
     </div>
   </div>
@@ -1212,7 +1290,7 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
       </div>
     </div>
 
-    <div id="parc-destaque" style="background:linear-gradient(135deg,#8A0F1A,#B81F2D);border-radius:10px;padding:16px 22px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
+    <div id="parc-destaque" style="background:linear-gradient(135deg,#A8842F,#C9A84C);border-radius:10px;padding:16px 22px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
       <div>
         <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">Parcela Calculada</div>
         <div style="font-size:30px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1" id="pd-parc">—</div>
@@ -1220,7 +1298,7 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
       </div>
       <div style="text-align:center">
         <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px" id="lbl-seg-tarja">C/ SEGURO</div>
-        <div style="font-size:22px;font-weight:800;color:#FFD54F;line-height:1" id="pd-pseg">—</div>
+        <div style="font-size:22px;font-weight:800;color:#E6C877;line-height:1" id="pd-pseg">—</div>
         <div style="font-size:10px;color:rgba(255,255,255,.55);margin-top:4px" id="pd-seg-val"></div>
       </div>
       <div style="text-align:center">
@@ -1384,12 +1462,12 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
             <div style="font-size:9px;color:var(--prm)">prob. contemplação</div>
           </div>
         </div>
-        <div id="fid-resumo" style="display:none;background:linear-gradient(135deg,#8A0F1A,#B81F2D);border-radius:8px;padding:12px 15px;color:#fff">
+        <div id="fid-resumo" style="display:none;background:linear-gradient(135deg,#A8842F,#C9A84C);border-radius:8px;padding:12px 15px;color:#fff">
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:rgba(255,255,255,.7);margin-bottom:7px">Lance Total — Fidelidade + Próprio</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
             <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Fidelidade</div><div style="font-size:15px;font-weight:800" id="fid-vfid">—</div></div>
             <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Próprio</div><div style="font-size:15px;font-weight:800" id="fid-vprop">—</div></div>
-            <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Total Ofertado</div><div style="font-size:19px;font-weight:800;color:#FFD54F" id="fid-vtot">—</div></div>
+            <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Total Ofertado</div><div style="font-size:19px;font-weight:800;color:#E6C877" id="fid-vtot">—</div></div>
           </div>
         </div>
       </div>
@@ -1397,23 +1475,23 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
       <!-- RESUMO DO LANCE (ambos os modos) -->
       <div id="lance-resumo" style="display:none;margin-top:12px;border-top:1px solid var(--cb);padding-top:12px">
         <!-- Crédito líquido -->
-        <div style="background:linear-gradient(135deg,#0D2137,#1a3a5c);border-radius:8px;padding:12px 16px;margin-bottom:10px;border:1px solid #1565C0">
-          <div style="font-size:10px;font-weight:700;color:#90CAF9;text-transform:uppercase;letter-spacing:.7px;margin-bottom:9px">💰 Crédito Líquido após Contemplação</div>
+        <div style="background:linear-gradient(135deg,#141414,#1C1C1C);border-radius:8px;padding:12px 16px;margin-bottom:10px;border:1px solid #8A6D2F">
+          <div style="font-size:10px;font-weight:700;color:#E6C877;text-transform:uppercase;letter-spacing:.7px;margin-bottom:9px">💰 Crédito Líquido após Contemplação</div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
             <div>
-              <div style="font-size:9px;color:#90CAF9">Crédito Bruto</div>
+              <div style="font-size:9px;color:#E6C877">Crédito Bruto</div>
               <div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px" id="lr-bruto">—</div>
             </div>
             <div>
-              <div style="font-size:9px;color:#90CAF9">Lance Total</div>
-              <div style="font-size:14px;font-weight:800;color:#FFD54F;margin-top:2px" id="lr-lance">—</div>
+              <div style="font-size:9px;color:#E6C877">Lance Total</div>
+              <div style="font-size:14px;font-weight:800;color:#E6C877;margin-top:2px" id="lr-lance">—</div>
             </div>
             <div>
-              <div style="font-size:9px;color:#90CAF9">% do Crédito</div>
-              <div style="font-size:14px;font-weight:800;color:#FFD54F;margin-top:2px" id="lr-pct">—</div>
+              <div style="font-size:9px;color:#E6C877">% do Crédito</div>
+              <div style="font-size:14px;font-weight:800;color:#E6C877;margin-top:2px" id="lr-pct">—</div>
             </div>
             <div>
-              <div style="font-size:9px;color:#90CAF9;font-weight:700">💰 Crédito Líquido</div>
+              <div style="font-size:9px;color:#E6C877;font-weight:700">💰 Crédito Líquido</div>
               <div style="font-size:18px;font-weight:800;color:#69F0AE;margin-top:2px" id="lr-liq">—</div>
             </div>
           </div>
@@ -1432,8 +1510,8 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
             <span style="display:block;font-size:10px;font-weight:400;opacity:.8;margin-top:2px">Reduz o nº de parcelas</span>
           </button>
         </div>
-        <div id="dil-result" style="display:none;background:linear-gradient(135deg,#0D2137,#1a3a5c);border-radius:8px;padding:12px 15px;border:1px solid #1565C0">
-          <div style="font-size:10px;font-weight:700;color:#90CAF9;text-transform:uppercase;letter-spacing:.7px;margin-bottom:9px" id="dil-tit">Resultado da Diluição</div>
+        <div id="dil-result" style="display:none;background:linear-gradient(135deg,#141414,#1C1C1C);border-radius:8px;padding:12px 15px;border:1px solid #8A6D2F">
+          <div style="font-size:10px;font-weight:700;color:#E6C877;text-transform:uppercase;letter-spacing:.7px;margin-bottom:9px" id="dil-tit">Resultado da Diluição</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px" id="dil-grid"></div>
         </div>
       </div>
@@ -1498,12 +1576,12 @@ POST /mensagens/confirmar    ← { "ids": ["ext_id", ...] }</div>
         </div>
       </div>
 
-      <div id="fid-resumo" style="display:none;margin-top:12px;background:linear-gradient(135deg,#8A0F1A,#B81F2D);border-radius:8px;padding:13px 16px;color:#fff">
+      <div id="fid-resumo" style="display:none;margin-top:12px;background:linear-gradient(135deg,#A8842F,#C9A84C);border-radius:8px;padding:13px 16px;color:#fff">
         <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:rgba(255,255,255,.7);margin-bottom:8px">Lance Total — Fidelidade + Próprio</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
           <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Lance Fidelidade</div><div style="font-size:16px;font-weight:800" id="fid-vfid">—</div></div>
           <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Lance Próprio</div><div style="font-size:16px;font-weight:800" id="fid-vprop">—</div></div>
-          <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Total Ofertado</div><div style="font-size:20px;font-weight:800;color:#FFD54F" id="fid-vtot">—</div></div>
+          <div><div style="font-size:9px;color:rgba(255,255,255,.65)">Total Ofertado</div><div style="font-size:20px;font-weight:800;color:#E6C877" id="fid-vtot">—</div></div>
         </div>
       </div>
     </div>
@@ -1978,7 +2056,7 @@ function calc() {
       ? '⚠️ Obrigatório <b>após contemplação</b> neste grupo.'
       : '✔️ Opcional neste grupo.'
   } &nbsp;|&nbsp; Valor: <strong>${fmt(segAdj)}/mês</strong>
-  &nbsp;|&nbsp; <strong style="color:${com?'#2E7D32':'#B81F2D'}">${com ? '✅ Seguro incluído na parcela' : '❌ Seguro não incluído'}</strong>`;
+  &nbsp;|&nbsp; <strong style="color:${com?'#2E7D32':'#C9A84C'}">${com ? '✅ Seguro incluído na parcela' : '❌ Seguro não incluído'}</strong>`;
 
   // Tabela de créditos — todas as faixas do grupo
   // Tabela de créditos — sem duplicatas por valor
@@ -1991,7 +2069,7 @@ function calc() {
     const sTaxa = c > 0 ? g.seguros[i] / c : 0;
     const sCalc = c * sTaxa;
     const ativo = i === ci;
-    return `<tr${ativo ? ' style="background:#FFF0F0;font-weight:700"' : ''}>
+    return `<tr${ativo ? ' style="background:#241B08;font-weight:700"' : ''}>
       <td>${g.categorias[i]}</td>
       <td>${fmt(c)}</td>
       <td>${fmt(pCalc)}</td>
@@ -2013,7 +2091,7 @@ function calc() {
       f$('tl-tit').textContent = '📅 Evolução das Parcelas — Parcela integral com reajuste';
     }
     f$('tl-body').innerHTML = timeline.map(t => {
-      const bg  = t.reaj ? 'background:#FFF5F5' : t.eContem ? 'background:#FFFDE7' : t.ePos ? 'background:#E8F5E9' : '';
+      const bg  = t.reaj ? 'background:#1C1C1C' : t.eContem ? 'background:#2A2108' : t.ePos ? 'background:#E8F5E9' : '';
       const ev  = t.eContem ? '🏆 Contemplação' : t.ePos ? '↗ Pós-Contempl.' : t.reaj ? `📈 Reaj. ${g.indice}` : '';
       const cor = t.mes > mc && mc > 0 ? 'color:#2E7D32' : 'color:inherit';
       return `<tr style="${bg}">
@@ -2021,8 +2099,8 @@ function calc() {
         <td>${fmt(t.pBase)}</td>
         <td style="font-weight:${t.reaj||t.eContem||t.ePos?800:500};${cor}">${fmt(t.pPer)}</td>
         <td>${fmt(t.pPerSeg)}</td>
-        <td style="font-size:11px;color:#999">${t.fAcum>1?'+'+((t.fAcum-1)*100).toFixed(2)+'%':'—'}</td>
-        <td style="font-size:11px;font-weight:600;color:${t.eContem?'#B81F2D':t.ePos?'#1565C0':'#888'}">${ev}</td>
+        <td style="font-size:11px;color:#BDBDBD">${t.fAcum>1?'+'+((t.fAcum-1)*100).toFixed(2)+'%':'—'}</td>
+        <td style="font-size:11px;font-weight:600;color:${t.eContem?'#C9A84C':t.ePos?'#8A6D2F':'#888'}">${ev}</td>
       </tr>`;
     }).join('');
   } else {
@@ -2142,33 +2220,33 @@ function calcL() {
     f$('dil-tit').textContent = '📉 Diluição nas Parcelas — após contemplação';
     f$('dil-grid').innerHTML = `
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Saldo Devedor</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Saldo Devedor</div>
         <div style="font-size:15px;font-weight:800;color:#fff;margin:3px 0">${fmt(saldoDev)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">Crédito × (1 + ${pct(taxaTot)})</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">− Lance Ofertado</div>
-        <div style="font-size:15px;font-weight:800;color:#FFD54F;margin:3px 0">− ${fmt(vLance)}</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">− Lance Ofertado</div>
+        <div style="font-size:15px;font-weight:800;color:#E6C877;margin:3px 0">− ${fmt(vLance)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">${(tot*100).toFixed(1)}% do crédito</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Novo Saldo</div>
-        <div style="font-size:15px;font-weight:800;color:#4FC3F7;margin:3px 0">${fmt(saldoAposLance)}</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Novo Saldo</div>
+        <div style="font-size:15px;font-weight:800;color:#E6C877;margin:3px 0">${fmt(saldoAposLance)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">${prazoRest} parcelas restantes</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Parcela Original</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Parcela Original</div>
         <div style="font-size:15px;font-weight:800;color:rgba(255,255,255,.6);margin:3px 0">${fmt(parcOriginal + segV)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">sem abatimento</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Nova Parcela Pós-Contempl.</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Nova Parcela Pós-Contempl.</div>
         <div style="font-size:20px;font-weight:800;color:#69F0AE;margin:3px 0">${fmt(novaParc + segV)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">${com ? 'c/ seguro' : 's/ seguro'}</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Economia/mês</div>
-        <div style="font-size:20px;font-weight:800;color:#FFD54F;margin:3px 0">${fmt(parcOriginal - novaParc)}</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Economia/mês</div>
+        <div style="font-size:20px;font-weight:800;color:#E6C877;margin:3px 0">${fmt(parcOriginal - novaParc)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">redução na parcela</div>
       </div>`;
 
@@ -2181,33 +2259,33 @@ function calcL() {
     f$('dil-tit').textContent = '⏱️ Diluição no Prazo — parcelas eliminadas';
     f$('dil-grid').innerHTML = `
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Parcela Integral Base</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Parcela Integral Base</div>
         <div style="font-size:15px;font-weight:800;color:#fff;margin:3px 0">${fmt(parcIntegral)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">base para abatimento</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Lance ÷ Parcela</div>
-        <div style="font-size:15px;font-weight:800;color:#FFD54F;margin:3px 0">${fmt(vLance)} ÷ ${fmt(parcIntegral)}</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Lance ÷ Parcela</div>
+        <div style="font-size:15px;font-weight:800;color:#E6C877;margin:3px 0">${fmt(vLance)} ÷ ${fmt(parcIntegral)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">= ${parcAbater} parcelas eliminadas</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Prazo Restante</div>
-        <div style="font-size:15px;font-weight:800;color:#4FC3F7;margin:3px 0">${prazoRest} → ${novoPrazo} meses</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Prazo Restante</div>
+        <div style="font-size:15px;font-weight:800;color:#E6C877;margin:3px 0">${prazoRest} → ${novoPrazo} meses</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">redução de ${parcAbater} meses</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Parcelas Eliminadas</div>
-        <div style="font-size:20px;font-weight:800;color:#FFD54F;margin:3px 0">${parcAbater} meses</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Parcelas Eliminadas</div>
+        <div style="font-size:20px;font-weight:800;color:#E6C877;margin:3px 0">${parcAbater} meses</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">${fmt(vLance)} ÷ ${fmt(parcIntegral)}</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Parcela Mantida</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Parcela Mantida</div>
         <div style="font-size:20px;font-weight:800;color:#69F0AE;margin:3px 0">${fmt(parcNovo + segV)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">sobre ${novoPrazo}m restantes</div>
       </div>
       <div>
-        <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase">Economia Total</div>
-        <div style="font-size:20px;font-weight:800;color:#FFD54F;margin:3px 0">${fmt(parcAbater * parcIntegral)}</div>
+        <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase">Economia Total</div>
+        <div style="font-size:20px;font-weight:800;color:#E6C877;margin:3px 0">${fmt(parcAbater * parcIntegral)}</div>
         <div style="font-size:9px;color:rgba(255,255,255,.45)">${parcAbater} × ${fmt(parcIntegral)}</div>
       </div>`;
   }
@@ -2256,7 +2334,7 @@ function calcFid() {
   [['fid-p6',p6],['fid-p12',p12],['fid-p18',p18]].forEach(([id,p]) => {
     const el = f$(id);
     el.textContent = p.toFixed(1) + '%';
-    el.style.color = p >= 20 ? '#2E7D32' : p >= 10 ? '#F57F17' : '#B81F2D';
+    el.style.color = p >= 20 ? '#2E7D32' : p >= 10 ? '#F57F17' : '#C9A84C';
   });
 
   // Valores de lance
@@ -2343,14 +2421,14 @@ async function gPDF() {
       const show = m===1||m===prazoTL||reaj||(mC>0&&(m===mC||m===mC+1));
       if (!show) continue;
       const ev = m===mC?'🏆 Contemplação':(m===mC+1&&mC>0)?'↗ Pós-Contempl.':reaj?`📈 ${g.indice}`:'';
-      const bg = reaj?'#FFF5F5':m===mC?'#FFFDE7':m>mC&&mC>0?'#F1F8F1':'#fff';
+      const bg = reaj?'#1C1C1C':m===mC?'#2A2108':m>mC&&mC>0?'#F1F8F1':'#fff';
       const ct = m>mC&&mC>0?'#2E7D32':'#111';
       tlRows += `<tr style="background:${bg}">
         <td style="color:${ct};font-weight:700;padding:5px 9px;border-bottom:1px solid #eee">${m}º mês</td>
         <td style="text-align:right;padding:5px 9px;border-bottom:1px solid #eee">${fmt(pPer)}</td>
         <td style="text-align:right;padding:5px 9px;border-bottom:1px solid #eee;font-weight:${reaj||m===mC||m===mC+1?700:400};color:${ct}">${fmt(pPerTot)}</td>
         <td style="text-align:right;padding:5px 9px;border-bottom:1px solid #eee;font-size:10px;color:#aaa">${fAcum>1?'+'+((fAcum-1)*100).toFixed(2)+'%':'—'}</td>
-        <td style="padding:5px 9px;border-bottom:1px solid #eee;font-size:10px;font-weight:700;color:${m===mC?'#B81F2D':m===mC+1&&mC>0?'#1565C0':'#888'}">${ev}</td>
+        <td style="padding:5px 9px;border-bottom:1px solid #eee;font-size:10px;font-weight:700;color:${m===mC?'#C9A84C':m===mC+1&&mC>0?'#8A6D2F':'#888'}">${ev}</td>
       </tr>`;
     }
   }
@@ -2360,9 +2438,9 @@ async function gPDF() {
   const totalDev = fmt(cred * (1 + taxaTot/100));
 
   const blocos = [
-    { l:'Crédito Bruto',       v: fmt(cred),           c:'#B81F2D', big:true },
-    ...(vLance>0?[{ l:'Lance Ofertado', v:`${fmt(vLance)} (${((ep+pp)*100).toFixed(1)}%)`, c:'#8A0F1A' }]:[]),
-    ...(vLance>0?[{ l:'💰 Crédito Líquido', v: fmt(credLiq), c:'#1565C0', big:true }]:[]),
+    { l:'Crédito Bruto',       v: fmt(cred),           c:'#C9A84C', big:true },
+    ...(vLance>0?[{ l:'Lance Ofertado', v:`${fmt(vLance)} (${((ep+pp)*100).toFixed(1)}%)`, c:'#A8842F' }]:[]),
+    ...(vLance>0?[{ l:'💰 Crédito Líquido', v: fmt(credLiq), c:'#8A6D2F', big:true }]:[]),
     { l:'Prazo',               v:`${prazo} meses`,      c:'#111' },
     { l:'Taxa Adm + FR',       v:`${pct(adm)} + ${pct(fr)} = ${pct(taxaTot)}`, c:'#111' },
     { l:'Total a Pagar',       v: totalDev,             c:'#333' },
@@ -2370,34 +2448,34 @@ async function gPDF() {
     ...(com?[{ l:'Seguro/mês', v:fmt(sA), c:'#555' }]:[]),
     ...(fp>0?[{ l:`Parcela Flex (${(fp*100)|0}% red.)`, v:fmt(pFlex), c:'#2E7D32', big:true }]:[]),
     ...(fp>0&&mc>0?[
-      { l:`Pós-contemplação (${mc}º mês)`, v:fmt(pPosTot), c:'#1565C0', big:true },
+      { l:`Pós-contemplação (${mc}º mês)`, v:fmt(pPosTot), c:'#8A6D2F', big:true },
       { l:'Diluição/mês', v:`${fmt(debit)} ÷ ${pRest}m = ${fmt(pDil)}/mês`, c:'#555' },
     ]:[]),
-    ...(vLance>0?[{ l:'Lance Total', v:`${((ep+pp)*100).toFixed(1)}%  =  ${fmt(vLance)}`, c:'#8A0F1A' }]:[]),
+    ...(vLance>0?[{ l:'Lance Total', v:`${((ep+pp)*100).toFixed(1)}%  =  ${fmt(vLance)}`, c:'#A8842F' }]:[]),
   ];
 
   const el = f$('prop-canvas');
   el.innerHTML = `
   <div style="width:794px;background:#fff;font-family:'Segoe UI',Arial,sans-serif;color:#111;padding-bottom:30px">
-    <div style="background:#111;padding:22px 32px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #B81F2D">
+    <div style="background:#111;padding:22px 32px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #C9A84C">
       <div>
         <div style="font-size:21px;font-weight:800;color:#fff;letter-spacing:-.3px">CONSÓRCIO SERVOPA</div>
-        <div style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1.4px;margin-top:4px">Proposta Comercial · Fm Invest</div>
+        <div style="font-size:10px;color:#BDBDBD;text-transform:uppercase;letter-spacing:1.4px;margin-top:4px">Proposta Comercial · Fm Invest</div>
       </div>
       <div style="text-align:right;color:#C0C0C0;font-size:11px;line-height:1.6">
         ${hoje}<br>
-        ${nomeCliente?`<span style="font-size:12px;font-weight:700;color:#FFD54F">Para: ${nomeCliente}</span><br>`:''}
-        <span style="font-size:9px;color:#666">Documento gerado automaticamente</span>
+        ${nomeCliente?`<span style="font-size:12px;font-weight:700;color:#E6C877">Para: ${nomeCliente}</span><br>`:''}
+        <span style="font-size:9px;color:#BDBDBD">Documento gerado automaticamente</span>
       </div>
     </div>
-    <div style="background:linear-gradient(135deg,#8A0F1A,#B81F2D);padding:14px 32px;display:flex;justify-content:space-between;align-items:center">
+    <div style="background:linear-gradient(135deg,#A8842F,#C9A84C);padding:14px 32px;display:flex;justify-content:space-between;align-items:center">
       <div>
         <div style="font-size:22px;font-weight:800;color:#fff">Grupo ${g.grupo} &nbsp;·&nbsp; ${segIcon_} ${g.segmento}</div>
         <div style="font-size:11px;color:rgba(255,255,255,.7);margin-top:3px">
           ${categ} &nbsp;·&nbsp; ${g.assembleia}ª Assembleia &nbsp;·&nbsp; Vencimento dia ${g.vencimento}
           &nbsp;·&nbsp; ${g.qt_vagas} vagas disponíveis
         </div>
-        ${nomeCliente?`<div style="font-size:13px;font-weight:700;color:#FFD54F;margin-top:6px">👤 ${nomeCliente}</div>`:''}
+        ${nomeCliente?`<div style="font-size:13px;font-weight:700;color:#E6C877;margin-top:6px">👤 ${nomeCliente}</div>`:''}
       </div>
       <div style="text-align:right;font-size:11px;color:rgba(255,255,255,.65);line-height:1.7">
         ${g.indice} · ${g.periodo_reaj}<br>Últ. reaj: ${g.dt_ultimo_reaj}
@@ -2407,13 +2485,13 @@ async function gPDF() {
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px">
         ${blocos.map(b=>`
           <div style="background:#F5F5F5;border-radius:8px;padding:13px 15px;border-left:4px solid ${b.c}">
-            <div style="font-size:9px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">${b.l}</div>
+            <div style="font-size:9px;font-weight:700;color:#BDBDBD;text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">${b.l}</div>
             <div style="font-size:${b.big?'18px':'14px'};font-weight:800;color:${b.c};line-height:1.2">${b.v}</div>
           </div>`).join('')}
       </div>
       ${fp>0&&mc>0?`
-      <div style="background:linear-gradient(135deg,#0D2137,#1a3a5c);border-radius:10px;padding:16px 20px;margin-bottom:24px;border:1px solid #1565C0">
-        <div style="color:#90CAF9;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">🏆 Detalhamento Pós-Contemplação (${mc}º mês)</div>
+      <div style="background:linear-gradient(135deg,#141414,#1C1C1C);border-radius:10px;padding:16px 20px;margin-bottom:24px;border:1px solid #8A6D2F">
+        <div style="color:#E6C877;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">🏆 Detalhamento Pós-Contemplação (${mc}º mês)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
           ${[['Antes da contemplação',fmt(pFlex),'Parcela reduzida (Flex)'],
              ['Débito acumulado',fmt(debit),`${mc} meses × ${fmt(pA*fp)}/mês`],
@@ -2423,14 +2501,14 @@ async function gPDF() {
              ['Economia no período',fmt(pA*fp*mc),'Total de redução usufruída'],
           ].map(([l,v,sub])=>`
             <div>
-              <div style="font-size:9px;color:#90CAF9;font-weight:700;text-transform:uppercase;letter-spacing:.5px">${l}</div>
+              <div style="font-size:9px;color:#E6C877;font-weight:700;text-transform:uppercase;letter-spacing:.5px">${l}</div>
               <div style="font-size:16px;font-weight:800;color:#fff;margin:3px 0">${v}</div>
               <div style="font-size:9px;color:rgba(255,255,255,.45)">${sub}</div>
             </div>`).join('')}
         </div>
       </div>`:''}
       ${tlRows?`
-      <div style="font-size:11px;font-weight:800;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">📅 Evolução das Parcelas &nbsp;·&nbsp; ${g.indice} ${g.periodo_reaj} (${ia}% a.a. estimado)</div>
+      <div style="font-size:11px;font-weight:800;color:#BDBDBD;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">📅 Evolução das Parcelas &nbsp;·&nbsp; ${g.indice} ${g.periodo_reaj} (${ia}% a.a. estimado)</div>
       <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px">
         <thead><tr style="background:#111">
           <th style="color:#C0C0C0;padding:8px 9px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase">Mês</th>
@@ -2441,8 +2519,8 @@ async function gPDF() {
         </tr></thead>
         <tbody>${tlRows}</tbody>
       </table>`:''}
-      <div style="font-size:9.5px;color:#999;background:#F8F8F8;border-radius:6px;padding:11px 14px;border:1px solid #E8E8E8;line-height:1.8">
-        <strong style="color:#555">Condições:</strong>
+      <div style="font-size:9.5px;color:#BDBDBD;background:#F8F8F8;border-radius:6px;padding:11px 14px;border:1px solid #E8E8E8;line-height:1.8">
+        <strong style="color:#BDBDBD">Condições:</strong>
         Seguro prestamista <strong>${com?'incluído':'não incluído'}</strong> &nbsp;·&nbsp;
         ${g.flex?`Flex disponível — redução de até ${g.flex_red}%`:'Flex não disponível'} &nbsp;·&nbsp;
         Fundo de Reserva: ${pct(fr)} &nbsp;·&nbsp;
@@ -2453,7 +2531,7 @@ async function gPDF() {
     </div>
     <div style="background:#111;padding:16px 32px 20px;margin-top:24px;display:flex;justify-content:space-between;align-items:center">
       <div style="color:#C0C0C0;font-size:10px;font-weight:700;letter-spacing:.5px">CONSÓRCIO SERVOPA · FM INVEST</div>
-      <div style="color:#666;font-size:9px">Gerado em ${new Date().toLocaleString('pt-BR')}</div>
+      <div style="color:#BDBDBD;font-size:9px">Gerado em ${new Date().toLocaleString('pt-BR')}</div>
     </div>
   </div>`;
 
@@ -2580,11 +2658,11 @@ function renderPainelProjeto() {
       padding:6px 0;border-bottom:1px solid #222">
       <div>
         <span style="font-size:11px;font-weight:700;color:#fff">Grupo ${x.grupo}</span>
-        <span style="font-size:10px;color:#888;margin-left:6px">${segIcon(x.segmento)} ${x.segmento}</span>
+        <span style="font-size:10px;color:#BDBDBD;margin-left:6px">${segIcon(x.segmento)} ${x.segmento}</span>
       </div>
       <div style="text-align:right">
-        <div style="font-size:12px;font-weight:800;color:#FFD54F">${fmt(x.credito)}</div>
-        <div style="font-size:9px;color:#666">${x.prazo}m · ${fmt(x.parcela)}/mês</div>
+        <div style="font-size:12px;font-weight:800;color:#E6C877">${fmt(x.credito)}</div>
+        <div style="font-size:9px;color:#BDBDBD">${x.prazo}m · ${fmt(x.parcela)}/mês</div>
       </div>
     </div>`).join('');
 }
@@ -2614,7 +2692,7 @@ function abrirModalProjeto() {
 
   f$('proj-modal-body').innerHTML = `
     <!-- RESUMO GERAL -->
-    <div style="background:linear-gradient(135deg,#8A0F1A,#B81F2D);border-radius:10px;
+    <div style="background:linear-gradient(135deg,#A8842F,#C9A84C);border-radius:10px;
       padding:16px 20px;margin-bottom:20px;color:#fff">
       <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.7);
         text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px">
@@ -2627,11 +2705,11 @@ function abrirModalProjeto() {
         </div>
         <div>
           <div style="font-size:9px;color:rgba(255,255,255,.65)">Crédito Total</div>
-          <div style="font-size:20px;font-weight:800;color:#FFD54F">${fmt(totalCred)}</div>
+          <div style="font-size:20px;font-weight:800;color:#E6C877">${fmt(totalCred)}</div>
         </div>
         <div>
           <div style="font-size:9px;color:rgba(255,255,255,.65)">Parcela Total/mês</div>
-          <div style="font-size:20px;font-weight:800;color:#FFD54F">${fmt(totalParc)}</div>
+          <div style="font-size:20px;font-weight:800;color:#E6C877">${fmt(totalParc)}</div>
         </div>
         <div>
           <div style="font-size:9px;color:rgba(255,255,255,.65)">Custo Total do Projeto</div>
@@ -2641,7 +2719,7 @@ function abrirModalProjeto() {
     </div>
 
     <!-- TABELA DE CARTAS -->
-    <div style="font-size:11px;font-weight:800;color:#888;text-transform:uppercase;
+    <div style="font-size:11px;font-weight:800;color:#BDBDBD;text-transform:uppercase;
       letter-spacing:1px;margin-bottom:10px">Cartas do Projeto</div>
     <div style="overflow-x:auto;border-radius:8px;border:1px solid var(--cb);margin-bottom:20px">
       <table style="width:100%;border-collapse:collapse;font-size:13px">
@@ -2679,18 +2757,18 @@ function abrirModalProjeto() {
             <td style="padding:10px 8px;text-align:center">
               <button onclick="removerDoProjeto(${x.grupo})"
                 style="background:none;border:1px solid #ccc;border-radius:5px;
-                padding:3px 8px;cursor:pointer;font-size:11px;color:#888">✕</button>
+                padding:3px 8px;cursor:pointer;font-size:11px;color:#BDBDBD">✕</button>
             </td>
           </tr>`).join('')}
         </tbody>
         <tfoot>
           <tr style="background:var(--pt)">
             <td colspan="2" style="padding:10px 12px;font-weight:800;color:var(--prc);font-size:12px">TOTAL DO PROJETO</td>
-            <td style="padding:10px 12px;text-align:right;font-weight:800;color:#FFD54F">${fmt(totalCred)}</td>
-            <td style="padding:10px 12px;text-align:center;color:#888;font-size:11px">—</td>
-            <td style="padding:10px 12px;text-align:right;color:#888;font-size:11px">—</td>
-            <td style="padding:10px 12px;text-align:right;font-weight:800;color:#FFD54F">${fmt(totalParc)}</td>
-            <td style="padding:10px 12px;text-align:right;font-weight:800;color:#FFD54F">${fmt(projeto.reduce((s,x)=>s+x.credito*(1+x.taxa/100),0))}</td>
+            <td style="padding:10px 12px;text-align:right;font-weight:800;color:#E6C877">${fmt(totalCred)}</td>
+            <td style="padding:10px 12px;text-align:center;color:#BDBDBD;font-size:11px">—</td>
+            <td style="padding:10px 12px;text-align:right;color:#BDBDBD;font-size:11px">—</td>
+            <td style="padding:10px 12px;text-align:right;font-weight:800;color:#E6C877">${fmt(totalParc)}</td>
+            <td style="padding:10px 12px;text-align:right;font-weight:800;color:#E6C877">${fmt(projeto.reduce((s,x)=>s+x.credito*(1+x.taxa/100),0))}</td>
             <td></td>
           </tr>
         </tfoot>
@@ -2699,9 +2777,9 @@ function abrirModalProjeto() {
 
     <!-- ANÁLISE DO PROJETO -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      <div style="background:linear-gradient(135deg,#0D2137,#1a3a5c);border-radius:8px;
-        padding:14px 16px;border:1px solid #1565C0">
-        <div style="font-size:10px;font-weight:700;color:#90CAF9;text-transform:uppercase;
+      <div style="background:linear-gradient(135deg,#141414,#1C1C1C);border-radius:8px;
+        padding:14px 16px;border:1px solid #8A6D2F">
+        <div style="font-size:10px;font-weight:700;color:#E6C877;text-transform:uppercase;
           letter-spacing:.7px;margin-bottom:10px">📈 Por Segmento</div>
         ${['Imóvel','Automóvel','Caminhão','Motocicleta'].map(seg => {
           const cartas = projeto.filter(x => x.segmento === seg);
@@ -2709,7 +2787,7 @@ function abrirModalProjeto() {
           const tot = cartas.reduce((s,x)=>s+x.credito,0);
           return `<div style="display:flex;justify-content:space-between;align-items:center;
             padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)">
-            <div style="font-size:11px;color:#90CAF9">${segIcon(seg)} ${seg} (${cartas.length}x)</div>
+            <div style="font-size:11px;color:#E6C877">${segIcon(seg)} ${seg} (${cartas.length}x)</div>
             <div style="font-size:12px;font-weight:700;color:#fff">${fmt(tot)}</div>
           </div>`;
         }).join('')}
@@ -2788,18 +2866,18 @@ const ORIGENS = ['Meta Ads', 'Instagram', 'WhatsApp', 'Indicação', 'Site', 'Ma
 const INTERESSES = ['', 'Imóvel', 'Automóvel', 'Caminhão', 'Motocicleta', 'Serviços', 'Outro'];
 const ETAPAS_PADRAO = [
   ['entrada', 'Etapa de leads de entrada', '#9E9E9E'],
-  ['form', 'Preencheu formulário', '#64B5F6'],
-  ['insta', 'Insta/Face (quatro tentativas)', '#64B5F6'],
-  ['whats5', 'Whats (cinco tentativas)', '#64B5F6'],
-  ['whats2', 'Whats (+2 dias)', '#64B5F6'],
-  ['reaq', 'Leads pra reaquecimento', '#64B5F6'],
-  ['reaq2', 'Leads p/ reaq (+2 dias)', '#64B5F6'],
-  ['ultima', 'Última tentativa', '#64B5F6'],
-  ['conexao', 'Conexão', '#64B5F6'],
-  ['qualif', 'Qualificação', '#64B5F6'],
-  ['reuniao', 'Reunião', '#64B5F6'],
-  ['proposta', 'Proposta', '#64B5F6'],
-  ['digital', 'Funil de vendas digital', '#64B5F6'],
+  ['form', 'Preencheu formulário', '#E6C877'],
+  ['insta', 'Insta/Face (quatro tentativas)', '#E6C877'],
+  ['whats5', 'Whats (cinco tentativas)', '#E6C877'],
+  ['whats2', 'Whats (+2 dias)', '#E6C877'],
+  ['reaq', 'Leads pra reaquecimento', '#E6C877'],
+  ['reaq2', 'Leads p/ reaq (+2 dias)', '#E6C877'],
+  ['ultima', 'Última tentativa', '#E6C877'],
+  ['conexao', 'Conexão', '#E6C877'],
+  ['qualif', 'Qualificação', '#E6C877'],
+  ['reuniao', 'Reunião', '#E6C877'],
+  ['proposta', 'Proposta', '#E6C877'],
+  ['digital', 'Funil de vendas digital', '#E6C877'],
   ['fechamento', 'Fechamento', '#66BB6A'],
   ['geladeira', 'Geladeira', '#EF9A9A']
 ];
@@ -3060,7 +3138,7 @@ function renderBoard() {
     const arr = by[e.id].sort((a, b) => a.criado < b.criado ? 1 : -1);
     const tot = arr.reduce((s, l) => s + (Number(l.valor) || 0), 0);
     const lim = LIM[e.id] || PASSO;
-    html += '<div class="kc"><div class="kc-h" style="border-bottom-color:' + esc(e.cor || '#64B5F6') + '">' +
+    html += '<div class="kc"><div class="kc-h" style="border-bottom-color:' + esc(e.cor || '#E6C877') + '">' +
       '<div class="kc-n">' + esc(e.nome) + '</div><div class="kc-s">' + arr.length + ' leads: ' + brl0(tot) + '</div>' +
       '<button class="kc-add" data-add="' + esc(e.id) + '" title="Novo lead nesta etapa">+</button></div>' +
       '<div class="kc-body" data-etapa="' + esc(e.id) + '">' +
@@ -3368,14 +3446,14 @@ async function renderComissoes(mensagem) {
     document.querySelectorAll('[data-cm-faixa]').forEach(b => b.onclick = () => cmTrocarFaixa(b.dataset.cmFaixa));
     document.querySelectorAll('[data-cm-faixa-salvar]').forEach(b => b.onclick = () => cmSalvarFaixa(b.dataset.cmFaixaSalvar));
     if (mensagem) $('cm-msg').textContent = mensagem;
-    const detalhe = m => '<span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(m.comissao || 0) + '<br>Incentivo ' + fmt(m.incentivo || 0) + ((m.retida || 0) ? '<br>Retida liberada ' + fmt(m.retida) : '') + ((m.recebidoMes || 0) ? '<br>Já creditado no mês ' + fmt(m.recebidoMes) : '') + ((m.pendenciaAntiga || 0) ? '<br>Pendência antiga fora desta conta ' + fmt(m.pendenciaAntiga) : '') + '</span>';
+    const detalhe = m => '<span style="color:#BDBDBD;font-size:12px;line-height:1.5">Tabela ' + fmt(m.comissao || 0) + '<br>Incentivo ' + fmt(m.incentivo || 0) + ((m.retida || 0) ? '<br>Retida liberada ' + fmt(m.retida) : '') + ((m.recebidoMes || 0) ? '<br>Já creditado no mês ' + fmt(m.recebidoMes) : '') + ((m.pendenciaAntiga || 0) ? '<br>Pendência antiga fora desta conta ' + fmt(m.pendenciaAntiga) : '') + '</span>';
     const proxFech = res.proximoRelatorio || res.proximoFechamento;
     $('cm-cards').innerHTML =
-      '<div class="cm-card" style="border:2px solid #FFD54F"><small>Próximo relatório' + (proxFech ? ' · ' + cmData(proxFech.dataRelatorio || proxFech.dataFechamento) : '') + '</small><b>' + fmt(proxFech ? proxFech.total : 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">' +
+      '<div class="cm-card" style="border:2px solid #E6C877"><small>Próximo relatório' + (proxFech ? ' · ' + cmData(proxFech.dataRelatorio || proxFech.dataFechamento) : '') + '</small><b>' + fmt(proxFech ? proxFech.total : 0) + '</b><span style="color:#BDBDBD;font-size:12px;line-height:1.5">' +
         (proxFech ? esc(cmRelatorioTitulo(proxFech)) + '<br>Enviar nota fiscal em ' + cmData(proxFech.dataEnvioNotaFiscal || proxFech.dataRelatorio || proxFech.dataFechamento) + (proxFech.relatorioEstimado ? ' (data estimada)' : '') + '<br>Crédito estimado ' + cmData(proxFech.dataCreditoEstimado || proxFech.dataCredito) + '<br>' + proxFech.quantidadeVendas + (proxFech.quantidadeVendas === 1 ? ' venda' : ' vendas') + ' · Tabela ' + fmt(proxFech.comissao || 0) + ' · Incentivo ' + fmt(proxFech.incentivo || 0) + ((proxFech.retida || 0) ? ' · Retida liberada ' + fmt(proxFech.retida) : '') : 'Nenhum relatório futuro programado') + '</span></div>' +
       res.proximos3Meses.map((m, i) => '<div class="cm-card"><small>' + (i === 0 ? 'Crédito previsto neste mês' : 'Crédito previsto') + ' · ' + cmMes(m.mes) + '</small><b>' + fmt(m.total) + '</b>' + detalhe(m) + '</div>').join('') +
-      '<div class="cm-card"><small>Metade retida até faturar</small><b>' + fmt(res.totalRetido) + '</b><span style="color:#9E9E9E;font-size:12px">Fora da previsão mensal</span></div>' +
-      '<div class="cm-card"><small>Já recebido</small><b>' + fmt(res.totalRecebido) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt((res.recebidoPorTipo || {}).comissao || 0) + '<br>Incentivo ' + fmt((res.recebidoPorTipo || {}).incentivo || 0) + '</span></div>';
+      '<div class="cm-card"><small>Metade retida até faturar</small><b>' + fmt(res.totalRetido) + '</b><span style="color:#BDBDBD;font-size:12px">Fora da previsão mensal</span></div>' +
+      '<div class="cm-card"><small>Já recebido</small><b>' + fmt(res.totalRecebido) + '</b><span style="color:#BDBDBD;font-size:12px;line-height:1.5">Tabela ' + fmt((res.recebidoPorTipo || {}).comissao || 0) + '<br>Incentivo ' + fmt((res.recebidoPorTipo || {}).incentivo || 0) + '</span></div>';
     const pend = res.pendenciasConferencia || {};
     $('cm-pendencia').textContent = pend.quantidadeFechamentos
       ? 'Pendência de conferência: ' + fmt(pend.totalAReceber || 0) + ' em ' + pend.quantidadeFechamentos + ' relatório(s) passado(s) a receber, provável relatório faltante. Detalhes em Ver todos os relatórios.'
@@ -3386,12 +3464,12 @@ async function renderComissoes(mensagem) {
     const cmGrupoCota = x => [x.grupo ? 'Grupo ' + x.grupo : '', x.cota ? 'Cota ' + x.cota : ''].filter(Boolean).join(' · ') || '-';
     $('cm-fechamentos').innerHTML = fechamentos.length
       ? '<div class="cm-fech-totais">' +
-        '<div class="cm-card"><small>Total geral dos relatórios</small><b>' + fmt(totaisFech.total || 0) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(totaisFech.comissao || 0) + '<br>Incentivo ' + fmt(totaisFech.incentivo || 0) + '<br>Retida liberada ' + fmt(totaisFech.retida || 0) + '</span></div>' +
+        '<div class="cm-card"><small>Total geral dos relatórios</small><b>' + fmt(totaisFech.total || 0) + '</b><span style="color:#BDBDBD;font-size:12px;line-height:1.5">Tabela ' + fmt(totaisFech.comissao || 0) + '<br>Incentivo ' + fmt(totaisFech.incentivo || 0) + '<br>Retida liberada ' + fmt(totaisFech.retida || 0) + '</span></div>' +
         '<div class="cm-card"><small>Recebido</small><b>' + fmt(totaisFech.recebido || 0) + '</b></div>' +
         '<div class="cm-card"><small>A receber</small><b>' + fmt(totaisFech.aReceber || 0) + '</b></div>' +
         '<div class="cm-card"><small>Previsto</small><b>' + fmt(totaisFech.previsto || 0) + '</b></div>' +
-        '<div class="cm-card"><small>Relatórios e vendas</small><b>' + (totaisFech.quantidadeFechamentos || 0) + ' relatórios</b><span style="color:#9E9E9E;font-size:12px">' + (totaisFech.quantidadeVendas || 0) + ' vendas compondo o geral</span></div>' +
-        ((totaisFech.retidaAguardandoFaturamento || 0) ? '<div class="cm-card"><small>Retida aguardando faturamento</small><b>' + fmt(totaisFech.retidaAguardandoFaturamento) + '</b><span style="color:#9E9E9E;font-size:12px">Fora dos relatórios até faturar</span></div>' : '') +
+        '<div class="cm-card"><small>Relatórios e vendas</small><b>' + (totaisFech.quantidadeFechamentos || 0) + ' relatórios</b><span style="color:#BDBDBD;font-size:12px">' + (totaisFech.quantidadeVendas || 0) + ' vendas compondo o geral</span></div>' +
+        ((totaisFech.retidaAguardandoFaturamento || 0) ? '<div class="cm-card"><small>Retida aguardando faturamento</small><b>' + fmt(totaisFech.retidaAguardandoFaturamento) + '</b><span style="color:#BDBDBD;font-size:12px">Fora dos relatórios até faturar</span></div>' : '') +
         '</div>' +
         fechamentos.map(f => {
           const titulo = cmRelatorioTitulo(f);
@@ -3415,11 +3493,11 @@ async function renderComissoes(mensagem) {
             f.itens.map(x => '<tr><td>' + esc(x.cliente) + '</td><td>' + esc(cmGrupoCota(x)) + '</td><td>' + cmSegmento(x.segmento) + '</td><td>' + (x.parcelaCliente ? x.parcelaCliente + 'ª' : '-') + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td></tr>').join('') +
             '</table></details>';
         }).join('')
-      : '<p style="color:#9E9E9E">Nenhum relatório ainda. Inclua uma venda ou importe a base de produção.</p>';
+      : '<p style="color:#BDBDBD">Nenhum relatório ainda. Inclua uma venda ou importe a base de produção.</p>';
     $('cm-proximos').innerHTML = res.proximosRecebimentos.length
       ? '<table class="cm-table"><tr><th>Relatório</th><th>Crédito estimado</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th><th></th></tr>' +
         res.proximosRecebimentos.map(x => '<tr><td>' + esc(cmRelatorioTitulo(x)) + '</td><td>' + cmData(x.dataCreditoEstimado || x.data) + '</td><td>' + esc(x.cliente) + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td><td><button class="cm-btn sec" data-cm-receber="' + esc(x.id) + '">Marcar recebido</button></td></tr>').join('') + '</table>'
-      : '<p style="color:#9E9E9E">Nenhum recebimento programado ainda. Inclua uma venda ou importe a base de produção.</p>';
+      : '<p style="color:#BDBDBD">Nenhum recebimento programado ainda. Inclua uma venda ou importe a base de produção.</p>';
     $('cm-vendas').innerHTML = CM.vendas.length
       ? '<table class="cm-table"><tr><th>Cliente</th><th>Venda</th><th>Segmento</th><th>Crédito</th><th>Parcela</th><th>Faixa</th><th>Pagas</th><th>Situação</th><th>Agenda</th><th></th></tr>' +
         CM.vendas.map(v => {
@@ -3429,7 +3507,7 @@ async function renderComissoes(mensagem) {
           return '<tr><td>' + esc(v.cliente) + '</td><td>' + cmData(v.dataVenda) + '</td><td>' + (v.segmento === 'automovel' ? 'Automóvel' : 'Imóvel') + '</td><td>' + fmt(v.credito) + '</td><td>' + (v.tipoParcela === 'reduzida' ? 'Reduzida' : 'Cheia') + '</td><td>' + esc(((CM.config && CM.config.faixas[v.faixa]) || {}).nome || v.faixa || '') + '</td><td>' + v.parcelasPagas + '</td><td>' + (v.situacao === 'cancelado' ? 'Cancelado' : 'Ativo') + '</td><td>' + agenda + '</td>' +
             '<td><button class="cm-btn sec" data-cm-editar="' + esc(v.id) + '">Editar</button> <button class="cm-btn sec" data-cm-excluir="' + esc(v.id) + '">Excluir</button></td></tr>';
         }).join('') + '</table>'
-      : '<p style="color:#9E9E9E">Nenhuma venda cadastrada.</p>';
+      : '<p style="color:#BDBDBD">Nenhuma venda cadastrada.</p>';
     document.querySelectorAll('[data-cm-receber]').forEach(b => b.onclick = () => cmMarcar(b.dataset.cmReceber, true));
     document.querySelectorAll('[data-cm-desfazer]').forEach(b => b.onclick = () => cmMarcar(b.dataset.cmDesfazer, false));
     document.querySelectorAll('[data-cm-editar]').forEach(b => b.onclick = () => cmEditar(b.dataset.cmEditar));
@@ -3652,7 +3730,7 @@ function bindCfg() {
     if (b.dataset.ex != null) draftEtapas.splice(+b.dataset.ex, 1);
     renderEtapas();
   });
-  $('et-add').onclick = () => { draftEtapas.push({ id: 'e' + Date.now(), nome: 'Nova etapa', cor: '#64B5F6' }); renderEtapas(); };
+  $('et-add').onclick = () => { draftEtapas.push({ id: 'e' + Date.now(), nome: 'Nova etapa', cor: '#E6C877' }); renderEtapas(); };
   $('et-save').onclick = () => {
     if (draftEtapas.some(e => !e.nome.trim())) return toast('Toda etapa precisa de um nome.');
     S.etapas = draftEtapas.map(e => ({ id: e.id, nome: e.nome.trim(), cor: e.cor })); if (!etapa(S.config.etapaEntrada)) S.config.etapaEntrada = S.etapas[0].id;
