@@ -666,7 +666,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/comissoes' && req.method === 'GET') {
     if (!requireSession(req, res)) return;
     state.comissoes.config = comissoes.normalizarConfigComissoes(state.comissoes.config);
-    return send(res, 200, { ok: true, vendas: state.comissoes.vendas, recebimentos: state.comissoes.recebimentos, config: state.comissoes.config, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    return send(res, 200, { ok: true, vendas: state.comissoes.vendas, recebimentos: state.comissoes.recebimentos, config: state.comissoes.config, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
   }
   if (p === '/api/comissoes/venda' && req.method === 'POST') {
     if (!requireSession(req, res)) return;
@@ -683,7 +683,7 @@ const server = http.createServer(async (req, res) => {
     if (idx >= 0) state.comissoes.vendas[idx] = venda; else state.comissoes.vendas.push(venda);
     state.comissoes.recebimentos = state.comissoes.recebimentos.filter((r) => r.vendaId !== venda.id).concat(agenda);
     persistState();
-    return send(res, 200, { ok: true, venda, recebimentos: agenda, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    return send(res, 200, { ok: true, venda, recebimentos: agenda, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
   }
   if (p === '/api/comissoes/venda/excluir' && req.method === 'POST') {
     if (!requireSession(req, res)) return;
@@ -691,7 +691,7 @@ const server = http.createServer(async (req, res) => {
     state.comissoes.vendas = state.comissoes.vendas.filter((v) => v.id !== b.id);
     state.comissoes.recebimentos = state.comissoes.recebimentos.filter((r) => r.vendaId !== b.id);
     persistState();
-    return send(res, 200, { ok: true, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    return send(res, 200, { ok: true, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
   }
   if (p === '/api/comissoes/recebimento' && req.method === 'POST') {
     if (!requireSession(req, res)) return;
@@ -704,7 +704,7 @@ const server = http.createServer(async (req, res) => {
       r.status = r.tipo === 'retida' && !r.data ? 'retida' : (r.data && r.data <= new Date().toISOString().slice(0, 10) ? 'a-receber' : 'prevista');
     }
     persistState();
-    return send(res, 200, { ok: true, recebimento: r, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    return send(res, 200, { ok: true, recebimento: r, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
   }
   if (p === '/api/comissoes/faixa' && req.method === 'POST') {
     if (!requireSession(req, res)) return;
@@ -715,7 +715,7 @@ const server = http.createServer(async (req, res) => {
       state.comissoes.vendas = r.vendas;
       state.comissoes.recebimentos = r.recebimentos;
       persistState();
-      return send(res, 200, { ok: true, config: state.comissoes.config, recalculados: r.recalculados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+      return send(res, 200, { ok: true, config: state.comissoes.config, recalculados: r.recalculados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
     } catch (e) { return send(res, 400, { ok: false, erro: e.message }); }
   }
   if (p === '/api/comissoes/faixa/config' && req.method === 'POST') {
@@ -727,7 +727,7 @@ const server = http.createServer(async (req, res) => {
       state.comissoes.vendas = r.vendas;
       state.comissoes.recebimentos = r.recebimentos;
       persistState();
-      return send(res, 200, { ok: true, config: state.comissoes.config, recalculados: r.recalculados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+      return send(res, 200, { ok: true, config: state.comissoes.config, recalculados: r.recalculados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
     } catch (e) { return send(res, 400, { ok: false, erro: e.message }); }
   }
   if (p === '/api/comissoes/importar' && req.method === 'POST') {
@@ -748,7 +748,7 @@ const server = http.createServer(async (req, res) => {
       add += 1;
     }
     if (add) persistState();
-    return send(res, 200, { ok: true, add, skip, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    return send(res, 200, { ok: true, add, skip, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
   }
 
   if (p === '/api/comissoes/importar-historico' && req.method === 'POST') {
@@ -760,7 +760,7 @@ const server = http.createServer(async (req, res) => {
     const r = comissoes.aplicarHistoricoServopa(state.comissoes.vendas, state.comissoes.recebimentos, csvs, state.comissoes.config);
     state.comissoes.recebimentos = r.recebimentos;
     if (r.aplicados) persistState();
-    return send(res, 200, { ok: true, aplicados: r.aplicados, semVenda: r.semVenda, duplicados: r.duplicados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    return send(res, 200, { ok: true, aplicados: r.aplicados, semVenda: r.semVenda, duplicados: r.duplicados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos, undefined, state.comissoes.vendas, state.comissoes.config) });
   }
 
   // --- Robô de atendimento por WhatsApp (exige sessão) ---

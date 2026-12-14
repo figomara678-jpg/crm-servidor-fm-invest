@@ -507,8 +507,106 @@ function aplicarHistoricoServopa(vendas, recebimentos, textosCSV, config) {
   return { recebimentos: resultado, aplicados, semVenda, duplicados };
 }
 
+// Data do fechamento que gerou o crédito estimado do recebimento. A agenda
+// guarda a data de crédito: comissão e retida liberada fecham nos dias
+// quinzenais e creditam dias depois; incentivo fecha no fim do mês da
+// parcela e credita dias depois. Reverter esses dias devolve o fechamento,
+// inclusive nos fechamentos históricos importados, cuja data guardada é o
+// fechamento real mais os dias de crédito.
+function dataFechamentoRecebimento(recebimento, calendario) {
+  if (!recebimento || !recebimento.data) return null;
+  const cal = calendario || REGRAS;
+  const dias = recebimento.tipo === 'incentivo' || recebimento.tipo === 'bonus'
+    ? (cal.diasCreditoAposIncentivo ?? REGRAS.diasCreditoAposIncentivo)
+    : (cal.diasCreditoAposFechamento ?? REGRAS.diasCreditoAposFechamento);
+  return somarDias(recebimento.data, -dias);
+}
+
+// Visão geral dos fechamentos: todos os fechamentos quinzenais de comissão e
+// de incentivo, passados e futuros, com as vendas que compõem cada um.
+// Retida aguardando faturamento e canceladas ficam fora, porque ainda não
+// são fechamento. Recebido sem data cai num grupo próprio, sem inventar data.
+function agruparFechamentos(recebimentos, vendas, hojeISO, config) {
+  const hoje = hojeISO || new Date().toISOString().slice(0, 10);
+  const cfg = normalizarConfigComissoes(config);
+  const vendaPorId = new Map((vendas || []).map((v) => [v.id, v]));
+  const soma = (lista) => arredondar(lista.reduce((t, r) => t + Number(r.valor || 0), 0));
+  const porTipo = (lista) => ({
+    comissao: soma(lista.filter((r) => r.tipo === 'comissao')),
+    incentivo: soma(lista.filter((r) => r.tipo === 'incentivo' || r.tipo === 'bonus')),
+    retida: soma(lista.filter((r) => r.tipo === 'retida')),
+  });
+  const elegiveis = (recebimentos || []).filter((r) => r.status !== 'cancelada' && r.status !== 'retida');
+  const grupos = new Map();
+  for (const r of elegiveis) {
+    const categoria = r.tipo === 'incentivo' || r.tipo === 'bonus' ? 'incentivo' : 'comissao';
+    const dataFechamento = dataFechamentoRecebimento(r, cfg.calendario);
+    const chave = categoria + '|' + (dataFechamento || 'sem-data') + '|' + (r.data || 'sem-credito');
+    if (!grupos.has(chave)) {
+      grupos.set(chave, {
+        id: chave, categoria, dataFechamento, dataCredito: r.data || null, itens: [],
+      });
+    }
+    const venda = vendaPorId.get(r.vendaId) || {};
+    grupos.get(chave).itens.push({
+      id: r.id, vendaId: r.vendaId,
+      cliente: r.cliente || venda.cliente || '',
+      grupo: venda.grupo || '', cota: venda.cota || '',
+      segmento: venda.segmento || '',
+      parcelaCliente: r.parcelaCliente ?? null,
+      tipo: r.tipo, valor: arredondar(r.valor), status: r.status,
+      dataCredito: r.data || null,
+    });
+  }
+  const fechamentos = [...grupos.values()].map((g) => {
+    const itens = g.itens.slice().sort((a, b) =>
+      String(a.cliente).localeCompare(String(b.cliente)) || String(a.tipo).localeCompare(String(b.tipo)));
+    const status = itens.some((i) => i.status === 'a-receber') ? 'a-receber'
+      : itens.some((i) => i.status === 'prevista') ? 'prevista' : 'recebida';
+    return {
+      ...g, itens, status, proximo: false,
+      total: soma(itens), ...porTipo(itens),
+      quantidadeItens: itens.length,
+      quantidadeVendas: new Set(itens.map((i) => i.vendaId)).size,
+    };
+  });
+  // Abertos primeiro, do mais próximo ou vencido para os futuros; depois os
+  // já recebidos, do mais recente para os mais antigos. Sem data vai ao fim.
+  const abertos = fechamentos.filter((f) => f.status !== 'recebida' && f.dataFechamento)
+    .sort((a, b) => a.dataFechamento.localeCompare(b.dataFechamento));
+  const recebidos = fechamentos.filter((f) => f.status === 'recebida' && f.dataFechamento)
+    .sort((a, b) => b.dataFechamento.localeCompare(a.dataFechamento));
+  const semData = fechamentos.filter((f) => !f.dataFechamento);
+  if (abertos.length) abertos[0].proximo = true;
+  const ordenados = [...abertos, ...recebidos, ...semData];
+  const comData = fechamentos.filter((f) => f.dataFechamento);
+  const totalPorStatus = (status) => soma(elegiveis.filter((r) => r.status === status));
+  return {
+    fechamentos: ordenados,
+    proximoFechamento: abertos.length ? {
+      id: abertos[0].id, categoria: abertos[0].categoria,
+      dataFechamento: abertos[0].dataFechamento, dataCredito: abertos[0].dataCredito,
+      status: abertos[0].status, total: abertos[0].total,
+      comissao: abertos[0].comissao, incentivo: abertos[0].incentivo, retida: abertos[0].retida,
+      quantidadeVendas: abertos[0].quantidadeVendas,
+    } : null,
+    totaisGerais: {
+      total: soma(comData.flatMap((f) => f.itens)),
+      ...porTipo(comData.flatMap((f) => f.itens)),
+      recebido: totalPorStatus('recebida'),
+      aReceber: totalPorStatus('a-receber'),
+      previsto: totalPorStatus('prevista'),
+      quantidadeFechamentos: comData.length,
+      quantidadeVendas: new Set(comData.flatMap((f) => f.itens.map((i) => i.vendaId))).size,
+      totalSemData: soma(semData.flatMap((f) => f.itens)),
+      retidaAguardandoFaturamento: soma((recebimentos || []).filter((r) => r.status === 'retida')),
+      hoje,
+    },
+  };
+}
+
 // --- Painel de previsibilidade ---
-function resumoPainel(recebimentos, hojeISO) {
+function resumoPainel(recebimentos, hojeISO, vendas, config) {
   const hoje = hojeISO || new Date().toISOString().slice(0, 10);
   const mesAtual = hoje.slice(0, 7);
   const proximosMeses = [0, 1, 2].map((offset) => dataRecebimento(hoje, offset, 1).slice(0, 7));
@@ -525,7 +623,11 @@ function resumoPainel(recebimentos, hojeISO) {
     return { mes, total: soma(lista), ...porTipo(lista) };
   };
   const recebidos = (recebimentos || []).filter((r) => r.status === 'recebida');
+  const geralFechamentos = agruparFechamentos(recebimentos, vendas, hoje, config);
   return {
+    fechamentos: geralFechamentos.fechamentos,
+    proximoFechamento: geralFechamentos.proximoFechamento,
+    totaisGeraisFechamentos: geralFechamentos.totaisGerais,
     mesAtual: detalheMes(mesAtual),
     proximos3Meses: proximosMeses.map(detalheMes),
     totalRetido: soma((recebimentos || []).filter((r) => r.status === 'retida')),
@@ -541,6 +643,6 @@ module.exports = {
   REGRAS, FAIXAS, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
   normalizarVenda, gerarAgenda, regenerarAgenda, recalcularRecebimentos,
   trocarFaixa, atualizarFaixa, chaveDedupe,
-  parseCSV, vendasDaBaseServopa, historicoDaServopa, aplicarHistoricoServopa, resumoPainel, dataRecebimento, proximaDataRecebimento,
+  parseCSV, vendasDaBaseServopa, historicoDaServopa, aplicarHistoricoServopa, resumoPainel, agruparFechamentos, dataFechamentoRecebimento, dataRecebimento, proximaDataRecebimento,
   dataPagamentoCliente, dataCreditoComissao, dataCreditoIncentivo,
 };
