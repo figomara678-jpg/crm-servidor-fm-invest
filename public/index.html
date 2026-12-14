@@ -291,6 +291,9 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 .cm-badge.a-receber{background:#713F12;color:#FDE68A}
 .cm-badge.prevista{background:#1E3A5F;color:#BFDBFE}
 .cm-badge.proximo{background:#FFD54F;color:#111}
+.cm-badge.parcial{background:#4A2C6D;color:#E9D5FF}
+.cm-badge.pendencia{background:#7F1D1D;color:#FECACA}
+.cm-fech.pendencia{border:1px dashed #B91C1C}
 .cm-fech .cm-table{border-radius:0}
 @media(max-width:700px){.cm-fech-total{text-align:left}.cm-table{display:block;overflow-x:auto}}
 .ds-wrap{max-width:1060px;margin:0 auto}
@@ -3195,7 +3198,7 @@ let CM = { vendas: [], recebimentos: [], resumo: null, config: null };
 const cmData = iso => iso ? iso.split('-').reverse().join('/') : 'aguardando faturamento';
 const cmMes = mes => { const n = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return n[Number(mes.slice(5,7))-1] + '/' + mes.slice(0,4); };
 const cmTipo = t => ({ comissao: 'Comissão da tabela', incentivo: 'Incentivo Musado', bonus: 'Bônus', retida: 'Metade retida' }[t] || t);
-const cmStatus = s => ({ prevista: 'Prevista', 'a-receber': 'A receber', recebida: 'Recebida', retida: 'Retida', cancelada: 'Cancelada' }[s] || s);
+const cmStatus = s => ({ prevista: 'Prevista', 'a-receber': 'A receber', recebida: 'Recebida', parcial: 'Parcial', retida: 'Retida', cancelada: 'Cancelada' }[s] || s);
 async function renderComissoes(mensagem) {
   try {
     const r = await api('/api/comissoes');
@@ -3249,6 +3252,7 @@ async function renderComissoes(mensagem) {
         '<div class="cm-card"><small>A receber</small><b>' + fmt(totaisFech.aReceber || 0) + '</b></div>' +
         '<div class="cm-card"><small>Previsto</small><b>' + fmt(totaisFech.previsto || 0) + '</b></div>' +
         '<div class="cm-card"><small>Fechamentos e vendas</small><b>' + (totaisFech.quantidadeFechamentos || 0) + ' fechamentos</b><span style="color:#9E9E9E;font-size:12px">' + (totaisFech.quantidadeVendas || 0) + ' vendas compondo o geral</span></div>' +
+        ((totaisFech.pendenciaConferencia || 0) ? '<div class="cm-card"><small>Pendência de conferência</small><b>' + fmt(totaisFech.pendenciaConferencia) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">' + (totaisFech.quantidadePendenciasConferencia || 0) + ' fechamento(s) passado(s) a receber<br>Provável relatório faltante</span></div>' : '') +
         ((totaisFech.retidaAguardandoFaturamento || 0) ? '<div class="cm-card"><small>Retida aguardando faturamento</small><b>' + fmt(totaisFech.retidaAguardandoFaturamento) + '</b><span style="color:#9E9E9E;font-size:12px">Fora dos fechamentos até faturar</span></div>' : '') +
         '</div>' +
         fechamentos.map(f => {
@@ -3261,10 +3265,12 @@ async function renderComissoes(mensagem) {
             'Tabela ' + fmt(f.comissao || 0),
             'Incentivo ' + fmt(f.incentivo || 0),
             (f.retida || 0) ? 'Retida liberada ' + fmt(f.retida) : '',
+            f.status === 'parcial' ? 'Recebido ' + fmt(f.recebido || 0) + ' · A receber ' + fmt(f.aReceber || 0) + ' · Previsto ' + fmt(f.previsto || 0) : '',
           ].filter(Boolean).join(' · ');
-          return '<details class="cm-fech' + (f.proximo ? ' proximo' : '') + '"' + (f.proximo ? ' open' : '') + '>' +
+          return '<details class="cm-fech' + (f.proximo ? ' proximo' : '') + (f.pendenciaConferencia ? ' pendencia' : '') + '"' + (f.proximo ? ' open' : '') + '>' +
             '<summary><div class="cm-fech-cab"><div><b>' + esc(titulo) + '</b>' +
             (f.proximo ? '<span class="cm-badge proximo">Próximo fechamento</span>' : '') +
+            (f.pendenciaConferencia ? '<span class="cm-badge pendencia">Pendência de conferência</span>' : '') +
             '<span class="cm-badge ' + esc(f.status) + '">' + cmStatus(f.status) + '</span>' +
             '<div class="cm-fech-meta">' + esc(meta) + '</div></div>' +
             '<div class="cm-fech-total"><small>Total do fechamento</small>' + fmt(f.total || 0) + '</div></div></summary>' +
