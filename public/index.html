@@ -251,6 +251,30 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
 
 /* DASHBOARD */
 #view-dash.on{display:block;padding:28px 22px 90px}
+#view-comissoes.on{display:block;padding:28px 22px 90px}
+.cm-wrap{max-width:1100px;margin:0 auto}
+.cm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.cm-card{background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;padding:16px}
+.cm-card small{color:#9E9E9E;font-weight:700;text-transform:uppercase;font-size:11px}
+.cm-card b{display:block;font-size:24px;color:#fff;margin-top:6px}
+.cm-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;padding:16px;margin:16px 0}
+.cm-form label{font-size:12px;color:#BDBDBD;font-weight:700}
+.cm-form input,.cm-form select{width:100%;margin-top:4px;background:#111;border:1px solid #333;color:#fff;border-radius:8px;padding:9px;font-family:inherit}
+.cm-btn{background:#B81F2D;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;font-family:inherit}
+.cm-btn.sec{background:#2A2A2A}
+.cm-table{width:100%;border-collapse:collapse;background:#1A1A1A;border-radius:12px;overflow:hidden}
+.cm-table th,.cm-table td{padding:10px;border-bottom:1px solid #2A2A2A;text-align:left;font-size:13px;color:#E0E0E0}
+.cm-table th{color:#9E9E9E;text-transform:uppercase;font-size:11px}
+.cm-faixas{background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;padding:16px;margin:16px 0}
+.cm-faixa-botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.cm-faixa-btn{border:3px solid transparent;border-radius:10px;padding:14px 10px;color:#fff;font-weight:900;cursor:pointer;font-family:inherit;font-size:15px}
+.cm-faixa-btn.atual{border-color:#FFD54F;box-shadow:0 0 0 2px #111,0 0 0 5px #FFD54F}
+.cm-faixa-btn small{display:block;font-weight:700;margin-top:4px;opacity:.92}
+.cm-faixa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.cm-faixa-card{background:#111;border:1px solid #2A2A2A;border-top:5px solid #555;border-radius:10px;padding:12px}
+.cm-faixa-card label{display:block;font-size:12px;color:#BDBDBD;font-weight:700;margin-top:8px}
+.cm-faixa-card input,.cm-faixa-card textarea{width:100%;margin-top:4px;background:#1A1A1A;border:1px solid #333;color:#fff;border-radius:8px;padding:8px;font-family:inherit;box-sizing:border-box}
+.cm-faixa-card textarea{min-height:58px;resize:vertical}
 .ds-wrap{max-width:1060px;margin:0 auto}
 .ds-tit{font-size:20px;font-weight:800;color:var(--pt)}
 .ds-sub{font-size:12px;color:var(--prm);margin:4px 0 20px}
@@ -520,6 +544,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
     <button type="button" data-go="leads">Leads</button>
     <button type="button" data-go="chat">Chat<span class="sb-badge" id="top-badge-chat" style="display:none"></span></button>
     <button type="button" data-go="proposta">Proposta</button>
+    <button type="button" data-go="comissoes">Comissões</button>
     <button type="button" id="top-cfg">Integrações</button>
   </nav>
   <span class="fm-count" id="fm-top-count"></span>
@@ -531,6 +556,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
   <button type="button" data-go="leads">Leads</button>
   <button type="button" data-go="chat">Chat<span class="sb-badge" id="bn-badge-chat" style="display:none"></span></button>
   <button type="button" data-go="proposta">Proposta</button>
+  <button type="button" data-go="comissoes">Comissões</button>
   <button type="button" id="bn-cfg">Ajustes</button>
 </nav>
 
@@ -552,6 +578,9 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
   </button>
   <button class="sb-item" data-go="proposta" title="Proposta">
     <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h8M9 17h8"/></svg>Proposta
+  </button>
+  <button class="sb-item" data-go="comissoes" title="Comissões">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.1 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5"/></svg>Comissões
   </button>
   <div class="sb-sp"></div>
   <button class="sb-item" id="sb-cfg" title="Integrações (WhatsApp e Meta Ads)">
@@ -638,6 +667,41 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+
+<!-- ═════════ COMISSÕES ═════════ -->
+<section class="view" id="view-comissoes">
+  <div class="cm-wrap">
+    <div class="ds-tit">Comissões</div>
+    <div class="ds-sub">Tabela Musado de comissões novos programada no dia 8 do mês seguinte a cada parcela do cliente. Na parcela reduzida Flex, metade da tabela entra no fluxo e a outra metade fica retida até o bem faturar.</div>
+    <div class="cm-faixas" id="cm-faixas"></div>
+    <div class="cm-cards" id="cm-cards"></div>
+    <h3 style="color:#fff">Nova venda</h3>
+    <form class="cm-form" id="cm-form">
+      <input type="hidden" id="cm-id">
+      <label>Cliente<input id="cm-cliente" required></label>
+      <label>Data da venda<input id="cm-data" type="date" required></label>
+      <label>Segmento<select id="cm-segmento"><option value="imovel">Imóvel</option><option value="automovel">Automóvel</option></select></label>
+      <label>Valor do crédito (R$)<input id="cm-credito" type="number" min="1" step="0.01" required></label>
+      <label>Parcela<select id="cm-tipo"><option value="cheia">Cheia</option><option value="reduzida">Reduzida, com metade retida</option></select></label>
+      <label>Grupo<input id="cm-grupo"></label>
+      <label>Cota<input id="cm-cota"></label>
+      <label>Parcelas já pagas pelo cliente<input id="cm-pagas" type="number" min="0" step="1" value="0"></label>
+      <label>Situação<select id="cm-situacao"><option value="ativo">Ativo</option><option value="cancelado">Cancelado</option></select></label>
+      <label>Data de faturamento do bem<input id="cm-faturamento" type="date"></label>
+      <label>Dia do recebimento<input id="cm-dia" type="number" min="1" max="28" value="8"></label>
+      <div style="display:flex;gap:8px;align-items:end"><button class="cm-btn" type="submit">Salvar venda</button><button class="cm-btn sec" type="button" id="cm-limpar">Limpar</button></div>
+    </form>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
+      <label class="cm-btn sec" style="cursor:pointer">Importar base de produção Servopa (CSV)<input id="cm-importar" type="file" accept=".csv,text/csv" style="display:none"></label>
+      <span id="cm-msg" style="color:#BDBDBD;font-size:13px"></span>
+    </div>
+    <h3 style="color:#fff">Próximos recebimentos</h3>
+    <div id="cm-proximos"></div>
+    <h3 style="color:#fff;margin-top:24px">Vendas e agenda completa</h3>
+    <div id="cm-vendas"></div>
   </div>
 </section>
 
@@ -2736,13 +2800,14 @@ function updBadge() {
 /* ───────── Navegação ───────── */
 let view = 'home';
 function go(v) {
-  if (['home', 'leads', 'chat', 'proposta', 'dash'].indexOf(v) < 0) v = 'home';
+  if (['home', 'leads', 'chat', 'proposta', 'dash', 'comissoes'].indexOf(v) < 0) v = 'home';
   view = v; document.body.dataset.view = v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + v));
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
   if (v === 'home') renderHome();
   if (v === 'dash') renderDash();
+  if (v === 'comissoes') renderComissoes();
   if (v === 'leads') renderBoard();
   if (v === 'chat') renderChat();
   if (v === 'proposta' && typeof render === 'function') render();
@@ -3099,6 +3164,143 @@ function abrirModelos() {
   $('md-lista').innerHTML = html;
   $('ov-modelos').style.display = 'flex';
 }
+
+
+/* ───────── COMISSÕES ───────── */
+let CM = { vendas: [], recebimentos: [], resumo: null, config: null };
+const cmData = iso => iso ? iso.split('-').reverse().join('/') : 'aguardando faturamento';
+const cmMes = mes => { const n = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return n[Number(mes.slice(5,7))-1] + '/' + mes.slice(0,4); };
+const cmTipo = t => ({ comissao: 'Comissão da tabela', incentivo: 'Incentivo Musado', bonus: 'Bônus', retida: 'Metade retida' }[t] || t);
+const cmStatus = s => ({ prevista: 'Prevista', 'a-receber': 'A receber', recebida: 'Recebida', retida: 'Retida', cancelada: 'Cancelada' }[s] || s);
+async function renderComissoes(mensagem) {
+  try {
+    const r = await api('/api/comissoes');
+    CM = r;
+    const res = r.resumo;
+    const cfg = r.config || { faixaAtual: 'verde', faixas: {} };
+    const ordemFaixas = ['verde','azul','marrom','preta'];
+    const pct = v => String(Math.round(Number(v || 0) * 10000) / 100).replace('.', ',');
+    $('cm-faixas').innerHTML =
+      '<b style="color:#fff;font-size:16px">Programa Musado de incentivo de vendas</b>' +
+      '<div style="color:#BDBDBD;font-size:13px;margin-top:4px">Clique na faixa quando subir de nível. O incentivo e a última parcela de imóvel são recalculados nos recebimentos ainda não recebidos, preservando o que já caiu. Faixa amarela não recebe incentivo.</div>' +
+      '<div class="cm-faixa-botoes">' + ordemFaixas.map(id => { const f = cfg.faixas[id] || {}; const atual = cfg.faixaAtual === id;
+        return '<button type="button" class="cm-faixa-btn' + (atual ? ' atual' : '') + '" data-cm-faixa="' + id + '" style="background:' + esc(f.cor || '#333') + '">' + esc(f.nome || id) + '<small>' + (atual ? 'Faixa atual' : 'Clique para ativar') + ' · incentivo ' + pct(f.taxaIncentivo) + '% na ' + (f.parcelaIncentivo || '-') + 'ª parcela</small></button>'; }).join('') + '</div>' +
+      '<div class="cm-faixa-grid">' + ordemFaixas.map(id => { const f = cfg.faixas[id] || {};
+        return '<div class="cm-faixa-card" style="border-top-color:' + esc(f.cor || '#555') + '"><b style="color:#fff">' + esc(f.nome || id) + (cfg.faixaAtual === id ? ' · atual' : '') + '</b>' +
+        '<div style="color:#BDBDBD;font-size:12px;line-height:1.55;margin-top:6px">' +
+        'Venda imóvel ' + fmt(f.metaVendaImovel || 0) + ' · retenção imóvel 36m ' + pct(f.retencaoImovel36m) + '%<br>' +
+        'Venda móvel ' + fmt(f.metaVendaMovel || 0) + ' · retenção móvel 18m ' + pct(f.retencaoMovel18m) + '%<br>' +
+        'Parcelas pagas ' + pct(f.parcelasPagasPct) + '% · parceria ' + (f.tempoParceriaMeses || 0) + ' meses<br>' +
+        'Incentivo ' + pct(f.taxaIncentivo) + '% na ' + (f.parcelaIncentivo || '-') + 'ª parcela' +
+        (id === 'preta' ? '<br>Última comissão de imóvel na 12ª parcela' : '<br>Última comissão de imóvel na 18ª parcela') +
+        '</div>' +
+        '<label>Meta venda imóvel (R$)<input data-cm-faixa-campo="' + id + ':metaVendaImovel" type="number" min="0" step="1000" value="' + Number(f.metaVendaImovel || 0) + '"></label>' +
+        '<label>Retenção imóvel 36m (%)<input data-cm-faixa-campo="' + id + ':retencaoImovel36m" type="number" min="0" max="100" step="0.01" value="' + pct(f.retencaoImovel36m) + '"></label>' +
+        '<label>Meta venda móvel (R$)<input data-cm-faixa-campo="' + id + ':metaVendaMovel" type="number" min="0" step="1000" value="' + Number(f.metaVendaMovel || 0) + '"></label>' +
+        '<label>Retenção móvel 18m (%)<input data-cm-faixa-campo="' + id + ':retencaoMovel18m" type="number" min="0" max="100" step="0.01" value="' + pct(f.retencaoMovel18m) + '"></label>' +
+        '<label>Parcelas pagas (%)<input data-cm-faixa-campo="' + id + ':parcelasPagasPct" type="number" min="0" max="100" step="0.01" value="' + pct(f.parcelasPagasPct) + '"></label>' +
+        '<label>Tempo de parceria (meses)<input data-cm-faixa-campo="' + id + ':tempoParceriaMeses" type="number" min="0" step="1" value="' + Number(f.tempoParceriaMeses || 0) + '"></label>' +
+        '<label>Incentivo Musado (%)<input data-cm-faixa-campo="' + id + ':taxaIncentivo" type="number" min="0" max="100" step="0.01" value="' + pct(f.taxaIncentivo) + '"></label>' +
+        '<label>Parcela de pagamento do incentivo<input data-cm-faixa-campo="' + id + ':parcelaIncentivo" type="number" min="1" max="60" step="1" value="' + Number(f.parcelaIncentivo || 1) + '"></label>' +
+        '<label>Observação da regra<textarea data-cm-faixa-obs="' + id + '">' + esc(f.observacao || '') + '</textarea></label>' +
+        '<button type="button" class="cm-btn" style="margin-top:10px" data-cm-faixa-salvar="' + id + '">Salvar dados da faixa</button></div>'; }).join('') + '</div>' +
+      '<div style="color:#BDBDBD;font-size:12px;margin-top:10px">Tabela novos: imóvel 0,5% nas parcelas 1, 2, 4, 5, 6 e 7, mais 0,5% na 12ª na faixa preta ou na 18ª nas demais. Móvel 1,0% nas parcelas 1, 3 e 5, mais 0,5% na 10ª. Total da tabela 3,5% nos dois segmentos.</div>';
+    document.querySelectorAll('[data-cm-faixa]').forEach(b => b.onclick = () => cmTrocarFaixa(b.dataset.cmFaixa));
+    document.querySelectorAll('[data-cm-faixa-salvar]').forEach(b => b.onclick = () => cmSalvarFaixa(b.dataset.cmFaixaSalvar));
+    if (mensagem) $('cm-msg').textContent = mensagem;
+    const detalhe = m => '<span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt(m.comissao || 0) + '<br>Incentivo ' + fmt(m.incentivo || 0) + ((m.retida || 0) ? '<br>Retida liberada ' + fmt(m.retida) : '') + '</span>';
+    $('cm-cards').innerHTML =
+      '<div class="cm-card"><small>A receber neste mês · ' + cmMes(res.mesAtual.mes) + '</small><b>' + fmt(res.mesAtual.total) + '</b>' + detalhe(res.mesAtual) + '</div>' +
+      res.proximos3Meses.slice(1).map(m => '<div class="cm-card"><small>Previsão ' + cmMes(m.mes) + '</small><b>' + fmt(m.total) + '</b>' + detalhe(m) + '</div>').join('') +
+      '<div class="cm-card"><small>Metade retida até faturar</small><b>' + fmt(res.totalRetido) + '</b><span style="color:#9E9E9E;font-size:12px">Fora da previsão mensal</span></div>' +
+      '<div class="cm-card"><small>Já recebido</small><b>' + fmt(res.totalRecebido) + '</b><span style="color:#9E9E9E;font-size:12px;line-height:1.5">Tabela ' + fmt((res.recebidoPorTipo || {}).comissao || 0) + '<br>Incentivo ' + fmt((res.recebidoPorTipo || {}).incentivo || 0) + '</span></div>';
+    $('cm-proximos').innerHTML = res.proximosRecebimentos.length
+      ? '<table class="cm-table"><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th><th></th></tr>' +
+        res.proximosRecebimentos.map(x => '<tr><td>' + cmData(x.data) + '</td><td>' + esc(x.cliente) + '</td><td>' + cmTipo(x.tipo) + '</td><td>' + fmt(x.valor) + '</td><td>' + cmStatus(x.status) + '</td><td><button class="cm-btn sec" data-cm-receber="' + esc(x.id) + '">Marcar recebido</button></td></tr>').join('') + '</table>'
+      : '<p style="color:#9E9E9E">Nenhum recebimento programado ainda. Inclua uma venda ou importe a base de produção.</p>';
+    $('cm-vendas').innerHTML = CM.vendas.length
+      ? '<table class="cm-table"><tr><th>Cliente</th><th>Venda</th><th>Segmento</th><th>Crédito</th><th>Parcela</th><th>Faixa</th><th>Pagas</th><th>Situação</th><th>Agenda</th><th></th></tr>' +
+        CM.vendas.map(v => {
+          const ag = CM.recebimentos.filter(x => x.vendaId === v.id);
+          const agenda = ag.map(x => cmTipo(x.tipo) + (x.parcelaCliente ? ' · parcela ' + x.parcelaCliente : '') + ' ' + fmt(x.valor) + ' em ' + cmData(x.data) + ' (' + cmStatus(x.status) + ')' +
+            (x.status === 'recebida' ? ' <button class="cm-btn sec" data-cm-desfazer="' + esc(x.id) + '">Desfazer</button>' : '')).join('<br>');
+          return '<tr><td>' + esc(v.cliente) + '</td><td>' + cmData(v.dataVenda) + '</td><td>' + (v.segmento === 'automovel' ? 'Automóvel' : 'Imóvel') + '</td><td>' + fmt(v.credito) + '</td><td>' + (v.tipoParcela === 'reduzida' ? 'Reduzida' : 'Cheia') + '</td><td>' + esc(((CM.config && CM.config.faixas[v.faixa]) || {}).nome || v.faixa || '') + '</td><td>' + v.parcelasPagas + '</td><td>' + (v.situacao === 'cancelado' ? 'Cancelado' : 'Ativo') + '</td><td>' + agenda + '</td>' +
+            '<td><button class="cm-btn sec" data-cm-editar="' + esc(v.id) + '">Editar</button> <button class="cm-btn sec" data-cm-excluir="' + esc(v.id) + '">Excluir</button></td></tr>';
+        }).join('') + '</table>'
+      : '<p style="color:#9E9E9E">Nenhuma venda cadastrada.</p>';
+    document.querySelectorAll('[data-cm-receber]').forEach(b => b.onclick = () => cmMarcar(b.dataset.cmReceber, true));
+    document.querySelectorAll('[data-cm-desfazer]').forEach(b => b.onclick = () => cmMarcar(b.dataset.cmDesfazer, false));
+    document.querySelectorAll('[data-cm-editar]').forEach(b => b.onclick = () => cmEditar(b.dataset.cmEditar));
+    document.querySelectorAll('[data-cm-excluir]').forEach(b => b.onclick = () => cmExcluir(b.dataset.cmExcluir));
+  } catch (e) { $('cm-msg').textContent = e.message; }
+}
+async function cmTrocarFaixa(faixa) {
+  try {
+    const r = await api('/api/comissoes/faixa', { method: 'POST', body: JSON.stringify({ faixa }) });
+    const nome = ((r.config && r.config.faixas[faixa]) || {}).nome || faixa;
+    renderComissoes(nome + ' ativada. ' + r.recalculados + ' recebimento(s) recalculado(s), recebidos preservados.');
+  } catch (e) { $('cm-msg').textContent = e.message; }
+}
+async function cmSalvarFaixa(faixa) {
+  const campo = nome => document.querySelector('[data-cm-faixa-campo="' + faixa + ':' + nome + '"]').value;
+  const obs = document.querySelector('[data-cm-faixa-obs="' + faixa + '"]').value;
+  try {
+    const r = await api('/api/comissoes/faixa/config', { method: 'POST', body: JSON.stringify({
+      faixa, metaVendaImovel: campo('metaVendaImovel'), retencaoImovel36m: campo('retencaoImovel36m'),
+      metaVendaMovel: campo('metaVendaMovel'), retencaoMovel18m: campo('retencaoMovel18m'),
+      parcelasPagasPct: campo('parcelasPagasPct'), tempoParceriaMeses: campo('tempoParceriaMeses'),
+      taxaIncentivo: campo('taxaIncentivo'), parcelaIncentivo: campo('parcelaIncentivo'), observacao: obs,
+    }) });
+    const nome = ((r.config && r.config.faixas[faixa]) || {}).nome || faixa;
+    renderComissoes('Dados da ' + nome + ' salvos. ' + r.recalculados + ' recebimento(s) recalculado(s).');
+  } catch (e) { $('cm-msg').textContent = e.message; }
+}
+async function cmMarcar(id, recebido) {
+  await api('/api/comissoes/recebimento', { method: 'POST', body: JSON.stringify({ id, recebido }) });
+  renderComissoes();
+}
+function cmEditar(id) {
+  const v = CM.vendas.find(x => x.id === id); if (!v) return;
+  $('cm-id').value = v.id; $('cm-cliente').value = v.cliente; $('cm-data').value = v.dataVenda;
+  $('cm-segmento').value = v.segmento; $('cm-credito').value = v.credito; $('cm-tipo').value = v.tipoParcela;
+  $('cm-grupo').value = v.grupo || ''; $('cm-cota').value = v.cota || ''; $('cm-pagas').value = v.parcelasPagas;
+  $('cm-situacao').value = v.situacao; $('cm-faturamento').value = v.dataFaturamento || ''; $('cm-dia').value = v.diaRecebimento || 8;
+  window.scrollTo(0, 0);
+}
+async function cmExcluir(id) {
+  if (!confirm('Excluir esta venda e a agenda dela?')) return;
+  await api('/api/comissoes/venda/excluir', { method: 'POST', body: JSON.stringify({ id }) });
+  renderComissoes();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const form = $('cm-form'); if (!form) return;
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const venda = {
+      id: $('cm-id').value || undefined, cliente: $('cm-cliente').value, dataVenda: $('cm-data').value,
+      segmento: $('cm-segmento').value, credito: Number($('cm-credito').value), tipoParcela: $('cm-tipo').value,
+      grupo: $('cm-grupo').value, cota: $('cm-cota').value, parcelasPagas: Number($('cm-pagas').value),
+      situacao: $('cm-situacao').value, dataFaturamento: $('cm-faturamento').value, diaRecebimento: Number($('cm-dia').value),
+    };
+    try {
+      await api('/api/comissoes/venda', { method: 'POST', body: JSON.stringify({ venda }) });
+      form.reset(); $('cm-id').value = ''; $('cm-dia').value = 8; $('cm-pagas').value = 0;
+      $('cm-msg').textContent = 'Venda salva e recebimentos programados.';
+      renderComissoes();
+    } catch (e) { $('cm-msg').textContent = e.message; }
+  });
+  $('cm-limpar').onclick = () => { form.reset(); $('cm-id').value = ''; $('cm-dia').value = 8; $('cm-pagas').value = 0; };
+  $('cm-importar').addEventListener('change', async ev => {
+    const arq = ev.target.files[0]; if (!arq) return;
+    try {
+      const csv = await arq.text();
+      const r = await api('/api/comissoes/importar', { method: 'POST', body: JSON.stringify({ csv }), timeoutMs: 60000 });
+      $('cm-msg').textContent = 'Importação concluída: ' + r.add + ' vendas novas, ' + r.skip + ' já existiam.';
+      renderComissoes();
+    } catch (e) { $('cm-msg').textContent = e.message; }
+    ev.target.value = '';
+  });
+});
 
 /* ───────── API do servidor ───────── */
 async function api(path, opt) {
