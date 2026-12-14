@@ -696,6 +696,7 @@ body:not([data-view="proposta"]) #painel-projeto{display:none!important}
     </form>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
       <label class="cm-btn sec" style="cursor:pointer">Importar base de produção Servopa (CSV)<input id="cm-importar" type="file" accept=".csv,text/csv" style="display:none"></label>
+      <label class="cm-btn sec" style="cursor:pointer">Importar histórico de fechamentos Servopa (CSV)<input id="cm-importar-historico" type="file" accept=".csv,text/csv" multiple style="display:none"></label>
       <span id="cm-msg" style="color:#BDBDBD;font-size:13px"></span>
     </div>
     <h3 style="color:#fff">Próximos recebimentos</h3>
@@ -3295,8 +3296,17 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const csv = await arq.text();
       const r = await api('/api/comissoes/importar', { method: 'POST', body: JSON.stringify({ csv }), timeoutMs: 60000 });
-      $('cm-msg').textContent = 'Importação concluída: ' + r.add + ' vendas novas, ' + r.skip + ' já existiam.';
-      renderComissoes();
+      renderComissoes('Importação concluída: ' + r.add + ' vendas novas, ' + r.skip + ' já existiam.');
+    } catch (e) { $('cm-msg').textContent = e.message; }
+    ev.target.value = '';
+  });
+  $('cm-importar-historico').addEventListener('change', async ev => {
+    const arquivos = Array.from(ev.target.files || []); if (!arquivos.length) return;
+    try {
+      $('cm-msg').textContent = 'Lendo ' + arquivos.length + ' arquivo(s) de histórico...';
+      const csvs = await Promise.all(arquivos.map(arq => arq.text()));
+      const r = await api('/api/comissoes/importar-historico', { method: 'POST', body: JSON.stringify({ csvs }), timeoutMs: 120000 });
+      renderComissoes('Histórico importado de ' + arquivos.length + ' arquivo(s): ' + r.aplicados + ' linha(s) importada(s), ' + r.duplicados + ' deduplicada(s), ' + r.semVenda + ' sem correspondência com venda.');
     } catch (e) { $('cm-msg').textContent = e.message; }
     ev.target.value = '';
   });
