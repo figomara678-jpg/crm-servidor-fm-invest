@@ -1,11 +1,13 @@
 // comissoes.js — Sisteminha de comissões do CRM Consórcio Servopa – Fm Invest
-// Regra corrigida pelo Fernando em 2026-12-14: desconsiderar a regra da
+// Regras corrigidas pelo Fernando em 2026-12-14: desconsiderar a regra da
 // imagem do Musado sobre 12ª/18ª parcela. O incentivo vem na 4ª parcela
-// fechando os 3,5% por venda.
+// fechando os 3,5% por venda. Em imóvel, ele recebe na parcela 1, não
+// recebe na parcela 2 e volta a receber nas parcelas 3, 4, 5, 6 e 7.
 //
 // Percentual do crédito por parcela paga pelo cliente:
-// - Imóvel: comissão da tabela de 0,5% nas parcelas 1, 2, 4, 5, 6 e 7,
-//   somando 3,0%, mais incentivo de 0,5% na 4ª parcela. Total 3,5%.
+// - Imóvel: comissão da tabela de 0,5% nas parcelas 1, 3, 4, 5, 6 e 7,
+//   sem comissão na parcela 2, somando 3,0%, mais incentivo de 0,5% na 4ª
+//   parcela. Total 3,5%.
 // - Móvel: comissão de 1,0% nas parcelas 1, 3 e 5, somando 3,0%, mais
 //   incentivo de 0,5% na 4ª parcela. Total 3,5%, sem parcela 10ª.
 // - Calendário reconciliado em 2026-12-14 com fechamento Servopa de
@@ -35,7 +37,7 @@ const REGRAS = {
   tabela: {
     imovel: [
       { parcela: 1, taxa: 0.005 },
-      { parcela: 2, taxa: 0.005 },
+      { parcela: 3, taxa: 0.005 },
       { parcela: 4, taxa: 0.005 },
       { parcela: 5, taxa: 0.005 },
       { parcela: 6, taxa: 0.005 },
@@ -48,7 +50,8 @@ const REGRAS = {
     ],
   },
 };
-const VERSAO_REGRAS = 'musado-incentivo-4a-2026-12-14';
+const VERSAO_REGRAS = 'musado-imovel-sem-2a-incentivo-4a-2026-12-14';
+const VERSAO_REGRAS_ANTERIOR = 'musado-incentivo-4a-2026-12-14';
 
 // Faixas do Programa Musado: botões e metas. Incentivo padrão de 0,5% na
 // 4ª parcela em todas, editável por faixa sem recriar 12ª ou 18ª parcela.
@@ -65,11 +68,12 @@ function numeroValido(v, padrao, min, max) {
 function taxaValida(v, padrao) { return numeroValido(v, padrao, 0, 1); }
 function normalizarConfigComissoes(input) {
   const cfg = input && typeof input === 'object' ? input : {};
-  // Configuração de versão anterior carrega o incentivo da imagem, 5ª, 3ª,
-  // 2ª parcela e percentuais por faixa. Na migração ele é substituído pela
-  // regra corrigida, 0,5% na 4ª, preservando metas e demais dados da faixa.
-  // Depois de migrada, a versão nova preserva edições manuais do incentivo.
-  const regraAtual = cfg.versaoRegras === VERSAO_REGRAS;
+  // Configuração anterior à correção do incentivo carrega a regra da
+  // imagem, 5ª, 3ª, 2ª parcela e percentuais por faixa. Na migração ele é
+  // substituído por 0,5% na 4ª, preservando metas e demais dados da faixa.
+  // A versão imediatamente anterior já tinha incentivo na 4ª, então suas
+  // edições manuais são preservadas ao migrar só a tabela de imóvel.
+  const regraAtual = cfg.versaoRegras === VERSAO_REGRAS || cfg.versaoRegras === VERSAO_REGRAS_ANTERIOR;
   const faixasIn = cfg.faixas && typeof cfg.faixas === 'object' ? cfg.faixas : {};
   const faixas = {};
   for (const f of FAIXAS) {
@@ -84,9 +88,11 @@ function normalizarConfigComissoes(input) {
       tempoParceriaMeses: Math.round(numeroValido(atual.tempoParceriaMeses, f.tempoParceriaMeses, 0, 600)),
       taxaIncentivo: regraAtual ? taxaValida(atual.taxaIncentivo, f.taxaIncentivo) : f.taxaIncentivo,
       parcelaIncentivo: regraAtual ? Math.round(numeroValido(atual.parcelaIncentivo, f.parcelaIncentivo, 1, 60)) : f.parcelaIncentivo,
-      observacao: typeof atual.observacao === 'string' && !atual.observacao.includes('calibrado pela imagem')
+      observacao: typeof atual.observacao === 'string'
+        && !atual.observacao.includes('calibrado pela imagem')
+        && atual.observacao !== 'Incentivo de 0,5% na 4ª parcela fechando 3,5%, regra corrigida pelo Fernando em 2026-12-14.'
         ? atual.observacao
-        : 'Incentivo de 0,5% na 4ª parcela fechando 3,5%, regra corrigida pelo Fernando em 2026-12-14.',
+        : 'Imóvel sem comissão na parcela 2. Incentivo de 0,5% na 4ª parcela fechando 3,5%, regra corrigida pelo Fernando em 2026-12-14.',
       aguardandoMusado: false,
     };
   }
@@ -309,9 +315,17 @@ function recalcularRecebimentos(vendas, recebimentos, config, hojeISO) {
       continue;
     }
     const venda = { ...vendaOriginal, faixa: cfg.faixaAtual };
-    const atuais = porVenda.get(venda.id) || [];
+    const atuaisOriginais = porVenda.get(venda.id) || [];
+    // Na migração, a comissão de imóvel da parcela 2 marcada como recebida
+    // só por inferência da agenda antiga sai e é substituída pela parcela
+    // 3 da regra nova. Linha do histórico importado, com origemHistorico, e
+    // recebimento marcado manualmente, com recebidoEm, ficam preservados.
+    const atuais = venda.segmento === 'imovel'
+      ? atuaisOriginais.filter((r) => !(r.tipo === 'comissao' && r.parcelaCliente === 2
+        && r.status === 'recebida' && !r.origemHistorico && !r.recebidoEm))
+      : atuaisOriginais;
     const agenda = regenerarAgenda(venda, atuais, hojeISO, cfg);
-    const antigos = new Map(atuais.map((r) => [r.id, r]));
+    const antigos = new Map(atuaisOriginais.map((r) => [r.id, r]));
     for (const r of agenda) {
       if (r.status === 'recebida') continue;
       const antigo = antigos.get(r.id);
@@ -686,7 +700,7 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
 }
 
 module.exports = {
-  REGRAS, FAIXAS, VERSAO_REGRAS, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
+  REGRAS, FAIXAS, VERSAO_REGRAS, VERSAO_REGRAS_ANTERIOR, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
   normalizarVenda, gerarAgenda, regenerarAgenda, recalcularRecebimentos,
   trocarFaixa, atualizarFaixa, chaveDedupe,
   parseCSV, vendasDaBaseServopa, historicoDaServopa, aplicarHistoricoServopa, resumoPainel, agruparFechamentos, dataFechamentoRecebimento, dataRecebimento, proximaDataRecebimento,

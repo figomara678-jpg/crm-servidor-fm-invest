@@ -118,9 +118,10 @@ try {
         recebimentos: Array.isArray(s.comissoes.recebimentos) ? s.comissoes.recebimentos : [],
         config: comissoes.normalizarConfigComissoes(configAnterior),
       };
-      // Migração única de versão de regras, agora incentivo de 0,5% na 4ª
-      // parcela fechando 3,5% e sem 12ª, 18ª ou 10ª futura: recalcula não
-      // recebidos e preserva recebidos e histórico importado.
+      // Migração única de versão de regras, agora imóvel sem comissão na
+      // parcela 2 e com comissão nas parcelas 1, 3, 4, 5, 6 e 7, incentivo
+      // de 0,5% na 4ª fechando 3,5% e sem 12ª, 18ª ou 10ª futura: recalcula
+      // não recebidos e preserva recebidos e histórico importado.
       if (configAnterior.versaoRegras !== state.comissoes.config.versaoRegras && state.comissoes.vendas.length) {
         const r = comissoes.recalcularRecebimentos(
           state.comissoes.vendas, state.comissoes.recebimentos, state.comissoes.config);
