@@ -673,6 +673,13 @@ const server = http.createServer(async (req, res) => {
     if (!r.ok) return send(res, 404, r);
     return send(res, 200, r);
   }
+  if (p === '/api/robo/teste-entrega' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    if (!b.telefone) return send(res, 400, { ok: false, erro: 'telefone do número controlado é obrigatório' });
+    const r = await robo.enviarTesteControlado(String(b.telefone), { timeoutReciboMs: b.timeoutReciboMs });
+    return send(res, (r.ok || r.destinoMascarado) ? 200 : 400, r);
+  }
   if (p === '/api/robo/log' && req.method === 'GET') {
     if (!requireSession(req, res)) return;
     return send(res, 200, { ok: true, log: (robo.robo.log || []).slice(-50) });

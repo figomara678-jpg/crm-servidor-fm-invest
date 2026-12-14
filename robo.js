@@ -204,11 +204,74 @@ function parseReuniao(texto, agora) {
 
 // ---------- Telefone ----------
 function somenteDigitos(s) { return String(s || '').replace(/\D/g, ''); }
-function telefoneParaJid(telefone) {
+// Valida e normaliza um celular brasileiro. Aceita com ou sem 55 e o formato
+// antigo de 10 dígitos, inserindo o 9. Recusa DDD inválido e número que não
+// seja celular, para o teste controlado nunca disparar para número torto.
+function validarTelefoneBrasil(telefone) {
   let d = somenteDigitos(telefone);
-  if (d.length === 11) d = '55' + d; // DDD + número sem código do país
-  if (d.length === 10) d = '55' + d.slice(0, 2) + '9' + d.slice(2); // fixo antigo -> celular
+  if (d.startsWith('0055')) d = d.slice(2);
+  if (d.length === 13 && d.startsWith('55')) d = d.slice(2);
+  else if (d.length === 12 && d.startsWith('55')) d = d.slice(2);
+  if (d.length === 10) d = d.slice(0, 2) + '9' + d.slice(2); // formato antigo
+  if (d.length !== 11) return { ok: false, erro: 'telefone brasileiro inválido, informe DDD e celular com 9 dígitos' };
+  const ddd = Number(d.slice(0, 2));
+  if (!(ddd >= 11 && ddd <= 99)) return { ok: false, erro: 'DDD inválido no telefone informado' };
+  if (d[2] !== '9') return { ok: false, erro: 'número informado não parece celular brasileiro com 9' };
+  const completo = '55' + d;
+  return { ok: true, digitos: completo, jid: completo + '@s.whatsapp.net', mascarado: mascararTelefone(completo) };
+}
+function telefoneParaJid(telefone) {
+  const v = validarTelefoneBrasil(telefone);
+  if (v.ok) return v.jid;
+  // Lead do exterior ou formato fora do padrão brasileiro segue o caminho
+  // antigo, sem inventar dígito. O teste controlado usa a validação estrita.
+  let d = somenteDigitos(telefone);
+  if (d.length === 11) d = '55' + d;
+  if (d.length === 10) d = '55' + d.slice(0, 2) + '9' + d.slice(2);
   return d + '@s.whatsapp.net';
+}
+// Máscara para log e diagnóstico, nunca telefone completo.
+function mascararTelefone(telefone) {
+  const d = somenteDigitos(telefone);
+  if (d.length < 4) return '***';
+  return '***' + d.slice(-4);
+}
+function mascararJid(jid) {
+  if (!jid) return '';
+  const [user, domain] = String(jid).split('@');
+  return mascararTelefone(String(user || '').split(':')[0]) + (domain ? '@' + domain : '');
+}
+// Normaliza JID como o Baileys faz para indexar ack, usuário sem sufixo de
+// dispositivo, mantendo o domínio. LID e PN são domínios diferentes.
+function normalizarJid(jid) {
+  if (!jid) return '';
+  const [userRaw, domainRaw] = String(jid).split('@');
+  const user = String(userRaw || '').split(':')[0];
+  const domain = domainRaw || 's.whatsapp.net';
+  return user ? user + '@' + domain : '';
+}
+function jidsEquivalentes(a, b) {
+  const na = normalizarJid(a);
+  const nb = normalizarJid(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  // Mesmo número em formato com e sem 55, só no domínio de telefone.
+  const [ua, da] = na.split('@');
+  const [ub, db] = nb.split('@');
+  if (da === 's.whatsapp.net' && db === 's.whatsapp.net') {
+    return somenteDigitos(ua).slice(-11) === somenteDigitos(ub).slice(-11);
+  }
+  return false;
+}
+// Rótulo exato do status do WhatsApp. Aceite do servidor não é entrega.
+function rotuloStatusWa(status) {
+  if (status === 0) return 'recusado pelo WhatsApp';
+  if (status === 1) return 'pendente no servidor';
+  if (status === 2) return 'aceito pelo servidor, entrega ainda não comprovada';
+  if (status === 3) return 'entregue no aparelho do destinatário';
+  if (status === 4) return 'lido pelo destinatário';
+  if (status === 5) return 'reproduzido pelo destinatário';
+  return 'status desconhecido';
 }
 function telefonesIguais(a, b) {
   const da = somenteDigitos(a);
@@ -221,72 +284,147 @@ function telefonesIguais(a, b) {
 
 // ---------- Confirmação de envio pelo WhatsApp (ack) ----------
 // O sendMessage do Baileys resolver NÃO prova que o WhatsApp aceitou a
-// mensagem. No Baileys 7.2, messages.update com status >= 2 numa conversa
-// comum normalmente só chega com o recibo de entrega/leitura do aparelho
-// do destinatário; o ack do servidor (SERVER_ACK) não vira messages.update
-// fora de newsletters. Esperar esse evento por 45s fazia o robô tratar
-// como falha uma mensagem aceita pelo servidor só porque o destinatário
-// ainda não tinha recebido, e a nova tentativa podia duplicar a mensagem.
-// A prova correta é o stanza CB:ack,class:message com o mesmo ID e sem
-// erro. Recibos de entrega/leitura continuam aceitos como confirmação
-// secundária. Este confirmador guarda confirmações recentes por waId,
-// resolve esperas pendentes e aceita confirmação tardia.
-function criarConfirmadorAck() {
-  const recentes = new Map(); // waId -> { status, ts }
-  const pendentes = new Map(); // waId -> { resolve, timer }
-  const tardios = new Map(); // waId -> handler({ waId, status })
+// mensagem, e o ack do servidor NÃO prova entrega no aparelho nem
+// sincronização com o celular do Fernando. No Baileys 7.2, messages.update
+// com status >= 3 numa conversa comum chega com o recibo de entrega ou
+// leitura do destinatário; o ack bruto CB:ack,class:message é o aceite do
+// servidor, status 2. A confirmação exige ID e JID batendo com o envio
+// esperado, do mesmo jeito que o Baileys indexa ack pendente por JID
+// normalizado mais ID. Ack de outro JID, mesmo com o ID certo, não confirma
+// nada e fica registrado como diagnóstico mascarado. Ack com phash é aceite
+// PARCIAL, a mensagem ainda não alcançou todos os dispositivos, então não
+// avança cadência sozinho e espera recibo ou conferência manual.
+function criarConfirmadorAck(opcoes) {
+  const onDiagnostico = (opcoes && opcoes.onDiagnostico) || null;
+  const recentes = new Map(); // chave jid|waId -> { status, ts, diag }
+  const pendentes = new Map(); // waId -> { resolve, timer, jidEsperado, inicio }
+  const tardios = new Map(); // waId -> { handler, jidEsperado }
+  function chave(jid, waId) { return normalizarJid(jid) + '|' + waId; }
+  function diagnosticar(tipo, diag) {
+    if (!onDiagnostico) return;
+    try { onDiagnostico(tipo, diag); } catch (e) { console.error('[robo] diagnóstico ack erro:', e.message); }
+  }
   function podarRecentes() {
-    const limite = Date.now() - 30 * 60 * 1000;
-    for (const [id, ack] of recentes) if (ack.ts < limite) recentes.delete(id);
+    const limite = Date.now() - 60 * 60 * 1000;
+    for (const [k, ack] of recentes) if (ack.ts < limite) recentes.delete(k);
     while (recentes.size > 500) recentes.delete(recentes.keys().next().value);
   }
-  function registrarAck(waId, status) {
-    if (!waId || typeof status !== 'number') return;
+  function recenteDe(waId, jidEsperado) {
+    if (jidEsperado) {
+      const r = recentes.get(chave(jidEsperado, waId));
+      if (r) return r;
+      for (const ack of recentes.values()) {
+        if (ack.waId === waId && jidsEquivalentes(ack.jid, jidEsperado)) return ack;
+      }
+      return null;
+    }
+    for (const ack of recentes.values()) if (ack.waId === waId) return ack;
+    return null;
+  }
+  function jidConfere(jidRecebido, jidEsperado) {
+    if (!jidEsperado) return true;
+    if (!jidRecebido) return false;
+    return jidsEquivalentes(jidRecebido, jidEsperado);
+  }
+  // Registra ack ou recibo. meta: { jid, parcial, diag }.
+  // Retorna true só quando confirmou alguma espera ou tratador tardio.
+  function registrarAck(waId, status, meta) {
+    if (!waId || typeof status !== 'number') return false;
+    const m = meta || {};
+    const p = pendentes.get(waId);
+    const esperado = (p && p.jidEsperado) || (tardios.get(waId) && tardios.get(waId).jidEsperado) || null;
+    if (esperado && !jidConfere(m.jid, esperado)) {
+      diagnosticar('ack-jid-divergente', {
+        waId, status, esperado: mascararJid(esperado), recebido: mascararJid(m.jid || ''),
+        parcial: Boolean(m.parcial), ...(m.diag || {}),
+      });
+      return false;
+    }
     if (status === 0) { // ERROR: o WhatsApp recusou a mensagem
-      const p = pendentes.get(waId);
       if (p) {
         pendentes.delete(waId);
         clearTimeout(p.timer);
-        p.resolve({ ok: false, waId, status, erro: 'WhatsApp retornou erro para a mensagem (status 0)' });
+        p.resolve({ ok: false, waId, status, confirmado: false, incerto: false, diag: m.diag || null, erro: 'WhatsApp retornou erro para a mensagem (status 0)' });
+        return true;
       }
-      return;
+      return false;
     }
-    if (status < 2) return; // PENDING ainda não confirma nada
-    recentes.set(waId, { status, ts: Date.now() });
+    if (status < 2) return false; // PENDING ainda não confirma nada
+    const diag = {
+      ...(m.diag || {}),
+      jid: mascararJid(m.jid || esperado || ''),
+      parcial: Boolean(m.parcial),
+      tempoAckMs: p ? Date.now() - p.inicio : (m.diag && m.diag.tempoAckMs) || null,
+    };
+    recentes.set(chave(m.jid || esperado || '', waId), { waId, jid: m.jid || esperado || '', status, ts: Date.now(), diag });
     podarRecentes();
-    const p = pendentes.get(waId);
+    let confirmou = false;
     if (p) {
       pendentes.delete(waId);
       clearTimeout(p.timer);
-      p.resolve({ ok: true, waId, status, confirmado: true });
+      if (m.parcial && status === 2) {
+        // Aceite parcial não avança cadência. Quem chama trata como incerto
+        // e um recibo tardio ainda pode confirmar de verdade.
+        p.resolve({
+          ok: false, waId, status, confirmado: false, incerto: true, parcial: true, diag,
+          erro: 'WhatsApp aceitou parcialmente a mensagem (phash no ack), entrega ainda não comprovada',
+        });
+      } else {
+        p.resolve({ ok: true, waId, status, confirmado: true, parcial: false, diag });
+      }
+      confirmou = true;
     }
-    const handler = tardios.get(waId);
-    if (handler) {
+    const tardio = tardios.get(waId);
+    if (tardio && status >= 2 && !(m.parcial && status === 2)) {
       tardios.delete(waId);
-      try { handler({ waId, status }); } catch (e) { console.error('[robo] confirmação tardia erro:', e.message); }
+      try { tardio.handler({ waId, status, diag }); } catch (e) { console.error('[robo] confirmação tardia erro:', e.message); }
+      confirmou = true;
     }
+    return confirmou;
   }
-  // Ack bruto do servidor do WhatsApp. Sem erro, é SERVER_ACK (status 2),
-  // mesmo que o aparelho do destinatário ainda não tenha recebido.
-  function registrarAckServidor(waId, erroCodigo) {
-    if (!waId) return;
-    if (erroCodigo) {
-      const p = pendentes.get(waId);
+  // Ack bruto do servidor. Aceita o objeto attrs inteiro do stanza ou a
+  // chamada antiga registrarAckServidor(waId, erroCodigo).
+  function registrarAckServidor(attrsOuWaId, erroCodigoLegado) {
+    const attrs = (attrsOuWaId && typeof attrsOuWaId === 'object') ? attrsOuWaId : { id: attrsOuWaId, error: erroCodigoLegado || null };
+    const waId = attrs.id;
+    if (!waId) return false;
+    const candidatos = [attrs.from, attrs.to, attrs.recipient, attrs.participant].filter(Boolean);
+    const p = pendentes.get(waId);
+    const tardio = tardios.get(waId);
+    const esperado = (p && p.jidEsperado) || (tardio && tardio.jidEsperado) || null;
+    const jidQueBate = esperado ? candidatos.find((c) => jidsEquivalentes(c, esperado)) : (candidatos[0] || null);
+    const diag = {
+      origem: 'ack-servidor',
+      de: mascararJid(attrs.from || ''), para: mascararJid(attrs.to || ''),
+      destinatario: mascararJid(attrs.recipient || ''), participante: mascararJid(attrs.participant || ''),
+      phash: Boolean(attrs.phash), erro: attrs.error || null,
+      serverId: attrs.server_id || attrs.serverId || null,
+      classe: attrs.class || null,
+    };
+    if (esperado && !jidQueBate) {
+      diagnosticar('ack-jid-divergente', { waId, esperado: mascararJid(esperado), ...diag });
+      return false;
+    }
+    if (attrs.error) {
       if (p) {
         pendentes.delete(waId);
         clearTimeout(p.timer);
         p.resolve({
-          ok: false, waId, status: 0, confirmado: false, incerto: false,
-          erro: `WhatsApp recusou a mensagem no ack do servidor (erro ${erroCodigo})`,
+          ok: false, waId, status: 0, confirmado: false, incerto: false, diag,
+          erro: `WhatsApp recusou a mensagem no ack do servidor (erro ${attrs.error})`,
         });
+        return true;
       }
-      return;
+      diagnosticar('ack-erro-sem-espera', { waId, ...diag });
+      return false;
     }
-    registrarAck(waId, 2);
+    return registrarAck(waId, 2, { jid: jidQueBate || esperado, parcial: Boolean(attrs.phash), diag });
   }
-  function aguardar(waId, timeoutMs) {
-    const ja = recentes.get(waId);
-    if (ja && ja.status >= 2) return Promise.resolve({ ok: true, waId, status: ja.status, confirmado: true });
+  function aguardar(waId, timeoutMs, jidEsperado) {
+    const ja = recenteDe(waId, jidEsperado);
+    if (ja && ja.status >= 2 && !(ja.diag && ja.diag.parcial && ja.status === 2)) {
+      return Promise.resolve({ ok: true, waId, status: ja.status, confirmado: true, parcial: false, diag: ja.diag || null });
+    }
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         pendentes.delete(waId);
@@ -295,12 +433,9 @@ function criarConfirmadorAck() {
           erro: `WhatsApp não confirmou o aceite pelo servidor em ${Math.round(timeoutMs / 1000)}s`,
         });
       }, timeoutMs);
-      pendentes.set(waId, { resolve, timer });
+      pendentes.set(waId, { resolve, timer, jidEsperado: jidEsperado || null, inicio: Date.now() });
     });
   }
-  // Cancela uma espera quando o próprio sendMessage falha antes do ack.
-  // Uma confirmação que ainda chegar depois fica em recentes e pode ser
-  // aproveitada pelo tratador tardio.
   function cancelar(waId, erro, incerto) {
     const p = pendentes.get(waId);
     if (!p) return;
@@ -308,10 +443,6 @@ function criarConfirmadorAck() {
     clearTimeout(p.timer);
     p.resolve({ ok: false, waId, confirmado: false, incerto: Boolean(incerto), erro });
   }
-  // Desconexão durante a espera: falha todas as esperas pendentes na hora,
-  // em vez de deixar cada envio pendurado até o timeout. Os tratadores
-  // tardios continuam registrados: se a sessão reconectar e o ack chegar,
-  // a confirmação tardia ainda cancela a nova tentativa.
   function falharPendentes(motivo) {
     for (const [waId, p] of [...pendentes]) {
       pendentes.delete(waId);
@@ -319,15 +450,19 @@ function criarConfirmadorAck() {
       p.resolve({ ok: false, waId, confirmado: false, incerto: true, erro: motivo });
     }
   }
-  function aoConfirmarTardio(waId, handler) {
-    const ja = recentes.get(waId);
-    if (ja && ja.status >= 2) {
-      try { handler({ waId, status: ja.status }); } catch (e) { console.error('[robo] confirmação tardia erro:', e.message); }
+  function aoConfirmarTardio(waId, handler, jidEsperado) {
+    const ja = recenteDe(waId, jidEsperado);
+    if (ja && ja.status >= 2 && !(ja.diag && ja.diag.parcial && ja.status === 2)) {
+      try { handler({ waId, status: ja.status, diag: ja.diag || null }); } catch (e) { console.error('[robo] confirmação tardia erro:', e.message); }
       return;
     }
-    tardios.set(waId, handler);
+    tardios.set(waId, { handler, jidEsperado: jidEsperado || null });
   }
-  return { registrarAck, registrarAckServidor, aguardar, cancelar, falharPendentes, aoConfirmarTardio, _tamanhos: () => ({ recentes: recentes.size, pendentes: pendentes.size, tardios: tardios.size }) };
+  return {
+    registrarAck, registrarAckServidor, aguardar, cancelar, falharPendentes, aoConfirmarTardio,
+    recenteDe,
+    _tamanhos: () => ({ recentes: recentes.size, pendentes: pendentes.size, tardios: tardios.size }),
+  };
 }
 
 // ---------- Estado robo.json ----------
@@ -347,6 +482,7 @@ function roboPadrao() {
     log: [],
     avisos: [],
     variantesUsadasGlobal: {},
+    testesEntrega: [],
   };
 }
 
@@ -368,6 +504,7 @@ function criarRobo(opcoes) {
       if (!Array.isArray(robo.avisos)) robo.avisos = [];
       if (!robo.variantesUsadasGlobal || typeof robo.variantesUsadasGlobal !== 'object') robo.variantesUsadasGlobal = {};
       if (!robo.enviadosHoje || typeof robo.enviadosHoje !== 'object') robo.enviadosHoje = { data: dataSP(), total: 0 };
+      if (!Array.isArray(robo.testesEntrega)) robo.testesEntrega = [];
       const v = validarIntervalos(robo.intervalos);
       if (!v.ok) { robo.intervalos = gerarIntervalos(); robo.indice = 0; }
       if (typeof robo.indice !== 'number') robo.indice = 0;
@@ -387,7 +524,53 @@ function criarRobo(opcoes) {
 
   // ---------- WhatsApp Web (Baileys) ----------
   const wa = { sock: null, conectado: false, numero: '', qr: null, qrTexto: '', conectando: false, tentativasReconexao: 0, ultimoAvisoDesconexao: 0 };
-  const confirmadorAck = criarConfirmadorAck();
+  const confirmadorAck = criarConfirmadorAck({
+    onDiagnostico: (tipo, diag) => {
+      registrarLog(null, 'diagnostico-ack', '', `${tipo} waId=${diag.waId || ''} esperado=${diag.esperado || ''} recebido=${diag.recebido || diag.de || ''} phash=${Boolean(diag.phash)} erro=${diag.erro || ''}`);
+      saveRobo();
+    },
+  });
+  // Logger do Baileys em nível warn, resumido e sem conteúdo sensível.
+  // Erros internos de sessão, retry e descriptografia antes ficavam
+  // invisíveis. Só a mensagem curta e códigos saem, com dígitos mascarados.
+  function resumirLogBaileys(nivel, args) {
+    const partes = [];
+    for (const a of args) {
+      if (typeof a === 'string') partes.push(a);
+      else if (a && typeof a === 'object') {
+        const codigo = a.statusCode || a.code || (a.output && a.output.statusCode) || (a.error && a.error.output && a.error.output.statusCode);
+        if (codigo) partes.push('codigo ' + codigo);
+        else if (a.msg && typeof a.msg === 'string') partes.push(a.msg);
+        else if (a.message && typeof a.message === 'string') partes.push(a.message);
+      }
+    }
+    const texto = partes.join(' ').replace(/\d{8,}/g, (d) => mascararTelefone(d)).slice(0, 300);
+    if (texto) console.log(`[robo][baileys:${nivel}] ${texto}`);
+  }
+  function criarLoggerBaileys() {
+    const logger = { level: 'warn' };
+    for (const nivel of ['fatal', 'error', 'warn']) {
+      logger[nivel] = (...args) => resumirLogBaileys(nivel, args);
+    }
+    for (const nivel of ['info', 'debug', 'trace']) logger[nivel] = () => {};
+    logger.child = () => logger;
+    return logger;
+  }
+  // getMessage para retry de descriptografia, a partir do histórico salvo
+  // no CRM e dos testes de entrega. Sem isso o Baileys não consegue
+  // reenviar a mensagem quando um dispositivo pede retry.
+  async function buscarMensagemSalva(key) {
+    if (!key || !key.id) return undefined;
+    const state = getState();
+    for (const lista of Object.values(state.msgs || {})) {
+      const m = (lista || []).find((x) => x.wa_id === key.id || x.ext_id === 'robo-' + key.id || x.id === key.id);
+      if (m && m.text) return { conversation: m.text };
+    }
+    const teste = (robo.testesEntrega || []).find((t) => t.waId === key.id);
+    if (teste && teste.texto) return { conversation: teste.texto };
+    return undefined;
+  }
+
   // IDs das mensagens que o próprio servidor enviou. O Baileys emite essas
   // mensagens de volta em messages.upsert com fromMe=true; sem este registro
   // elas eram confundidas com mensagem manual do celular, poluíam o chat
@@ -427,6 +610,8 @@ function criarRobo(opcoes) {
         printQRInTerminal: false,
         browser: ['CRM Servopa Fm Invest', 'Chrome', '1.0'],
         syncFullHistory: false,
+        logger: criarLoggerBaileys(),
+        getMessage: buscarMensagemSalva,
       });
       wa.sock = sock;
       sock.ev.on('creds.update', saveCreds);
@@ -466,8 +651,9 @@ function criarRobo(opcoes) {
             // Backoff exponencial: 5s, 10s, 20s, 40s, teto de 60s.
             wa.tentativasReconexao += 1;
             const atraso = Math.min(60000, 5000 * 2 ** (wa.tentativasReconexao - 1));
-            if (estavaConectado) avisarDesconexao('WhatsApp desconectou. Tentando reconectar automaticamente.');
-            else avisarDesconexao('Não foi possível conectar o WhatsApp Web. Tentando novamente automaticamente; escaneie o QR quando ele aparecer.');
+            const codigoTxt = code ? ` (código ${code})` : ' (sem código de desconexão)';
+            if (estavaConectado) avisarDesconexao(`WhatsApp desconectou${codigoTxt}. Tentando reconectar automaticamente.`);
+            else avisarDesconexao(`Não foi possível conectar o WhatsApp Web${codigoTxt}. Tentando novamente automaticamente; escaneie o QR quando ele aparecer.`);
             console.log(`[robo] WhatsApp caiu (código ${code}); reconectando em ${atraso / 1000}s.`);
             setTimeout(() => { iniciarWhatsApp().catch(() => {}); }, atraso);
           }
@@ -480,19 +666,32 @@ function criarRobo(opcoes) {
       if (sock.ws && typeof sock.ws.on === 'function') {
         sock.ws.on('CB:ack,class:message', (node) => {
           const attrs = (node && node.attrs) || {};
-          if (attrs.id && !attrs.edit) {
-            confirmadorAck.registrarAckServidor(attrs.id, attrs.error || null);
-          }
+          if (attrs.id && !attrs.edit) confirmadorAck.registrarAckServidor(attrs);
         });
       }
-      // Confirmação secundária: recibo de entrega/leitura do destinatário.
+      // Recibo de entrega ou leitura. Atualiza wa_status no histórico e
+      // confirma espera ou tratador tardio só com ID e JID batendo.
       sock.ev.on('messages.update', (updates) => {
         for (const u of updates || []) {
           const waId = u && u.key && u.key.id;
           const status = u && u.update && u.update.status;
-          if (waId && typeof status === 'number') confirmadorAck.registrarAck(waId, status);
+          if (waId && typeof status === 'number') {
+            processarRecibo({ waId, jid: u.key.remoteJid || '', status, fromMe: Boolean(u.key.fromMe) });
+          }
         }
       });
+      if (typeof sock.ev.on === 'function') {
+        sock.ev.on('message-receipt.update', (recibos) => {
+          for (const r of recibos || []) {
+            const waId = r && r.key && r.key.id;
+            const receipt = (r && r.receipt) || {};
+            const status = receipt.readTimestamp ? 4 : (receipt.receiptTimestamp ? 3 : null);
+            if (waId && status) {
+              processarRecibo({ waId, jid: r.key.remoteJid || receipt.userJid || '', status, fromMe: Boolean(r.key.fromMe) });
+            }
+          }
+        });
+      }
       sock.ev.on('messages.upsert', async ({ messages }) => {
         for (const m of messages || []) {
           try { await processarInboundBaileys(m); } catch (e) { console.error('[robo] inbound erro:', e.message); }
@@ -550,6 +749,68 @@ function criarRobo(opcoes) {
     persistState();
     saveRobo();
   }
+
+  // ---------- Recibos de entrega e leitura ----------
+  const esperasRecibo = new Map(); // waId -> [{ resolve, timer, jidEsperado }]
+  function aguardarRecibo(waId, jidEsperado, timeoutMs) {
+    const ja = confirmadorAck.recenteDe(waId, jidEsperado);
+    if (ja && ja.status >= 3) return Promise.resolve({ recebido: true, status: ja.status, rotulo: rotuloStatusWa(ja.status) });
+    if (!timeoutMs || timeoutMs <= 0) return Promise.resolve({ recebido: false, status: ja ? ja.status : null, rotulo: rotuloStatusWa(ja ? ja.status : null) });
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        const lista = (esperasRecibo.get(waId) || []).filter((e) => e.resolve !== resolve);
+        if (lista.length) esperasRecibo.set(waId, lista); else esperasRecibo.delete(waId);
+        const atual = confirmadorAck.recenteDe(waId, jidEsperado);
+        resolve({ recebido: false, status: atual ? atual.status : null, rotulo: rotuloStatusWa(atual ? atual.status : null) });
+      }, timeoutMs);
+      const lista = esperasRecibo.get(waId) || [];
+      lista.push({ resolve, timer, jidEsperado });
+      esperasRecibo.set(waId, lista);
+    });
+  }
+  // Recibo só conta com ID e JID batendo. Atualiza wa_status da mensagem no
+  // histórico do lead certo e do teste de entrega, e registra no log de
+  // forma resumida. Status 2 é aceite, 3 entregue, 4 lido.
+  function processarRecibo({ waId, jid, status, fromMe }) {
+    if (!waId || typeof status !== 'number') return { ok: false };
+    confirmadorAck.registrarAck(waId, status, { jid, diag: { origem: 'recibo', fromMe: Boolean(fromMe) } });
+    const state = getState();
+    let atualizou = false;
+    const telefoneJid = String(jid || '').split('@')[0].split(':')[0];
+    const lead = (state.leads || []).find((l) => telefonesIguais(l.telefone, telefoneJid));
+    if (lead) {
+      const lista = state.msgs[lead.id] || [];
+      const m = lista.find((x) => x.wa_id === waId || x.ext_id === 'robo-' + waId || x.id === waId);
+      if (m && (typeof m.wa_status !== 'number' || status > m.wa_status)) {
+        m.wa_status = status;
+        m.wa_status_ts = new Date().toISOString();
+        atualizou = true;
+        registrarLog(lead, 'recibo', '', `status ${status}, ${rotuloStatusWa(status)}`);
+      }
+    }
+    const teste = (robo.testesEntrega || []).find((t) => t.waId === waId && jidsEquivalentes(t.jid, jid));
+    if (teste && (typeof teste.status !== 'number' || status > teste.status)) {
+      teste.status = status;
+      teste.rotulo = rotuloStatusWa(status);
+      teste.reciboEm = new Date().toISOString();
+      atualizou = true;
+      registrarLog(null, 'teste-entrega-recibo', '', `destino ${teste.destinoMascarado}, status ${status}, ${rotuloStatusWa(status)}`);
+    }
+    if (status >= 3) {
+      const lista = esperasRecibo.get(waId) || [];
+      const restantes = [];
+      for (const e of lista) {
+        if (jidsEquivalentes(jid, e.jidEsperado)) {
+          clearTimeout(e.timer);
+          e.resolve({ recebido: true, status, rotulo: rotuloStatusWa(status) });
+        } else restantes.push(e);
+      }
+      if (restantes.length) esperasRecibo.set(waId, restantes); else esperasRecibo.delete(waId);
+    }
+    if (atualizou) { persistState(); saveRobo(); }
+    return { ok: true, atualizou };
+  }
+
   // Envia e SÓ retorna ok quando o servidor do WhatsApp confirma o aceite
   // pelo ack bruto, ou quando chega recibo de entrega/leitura. Timeout e
   // desconexão durante a espera são incertos: a mensagem pode ter sido
@@ -564,7 +825,7 @@ function criarRobo(opcoes) {
 
     registrarEnvioProprio(waId);
     // Registra a espera antes de enviar para não perder um ack rápido.
-    const ackPromise = confirmadorAck.aguardar(waId, ACK_TIMEOUT_MS);
+    const ackPromise = confirmadorAck.aguardar(waId, ACK_TIMEOUT_MS, jid);
     let ackResultado = null;
     ackPromise.then((r) => { ackResultado = r; });
     let enviada;
@@ -578,11 +839,11 @@ function criarRobo(opcoes) {
       ]);
     } catch (e) {
       if (ackResultado && ackResultado.ok) {
-        return { ok: true, waId, status: ackResultado.status, confirmado: true };
+        return { ok: true, waId, status: ackResultado.status, confirmado: true, parcial: false, diag: ackResultado.diag || null, jid, destinoMascarado: mascararJid(jid) };
       }
       const incerto = /não respondeu/.test(e.message);
       confirmadorAck.cancelar(waId, 'Falha ao enviar pelo WhatsApp: ' + e.message, incerto);
-      return { ok: false, erro: 'Falha ao enviar pelo WhatsApp: ' + e.message, waId, confirmado: false, incerto };
+      return { ok: false, erro: 'Falha ao enviar pelo WhatsApp: ' + e.message, waId, confirmado: false, incerto, jid, destinoMascarado: mascararJid(jid) };
     } finally {
       if (timerEnvio) clearTimeout(timerEnvio);
     }
@@ -590,15 +851,17 @@ function criarRobo(opcoes) {
     if (idRetornado && idRetornado !== waId) {
       registrarEnvioProprio(idRetornado);
       confirmadorAck.cancelar(waId, 'ID retornado diferente do ID enviado', false);
-      const ackRetornado = await confirmadorAck.aguardar(idRetornado, ACK_TIMEOUT_MS);
+      const ackRetornado = await confirmadorAck.aguardar(idRetornado, ACK_TIMEOUT_MS, jid);
       if (!ackRetornado.ok) {
-        return { ok: false, erro: ackRetornado.erro, waId: idRetornado, confirmado: false, incerto: Boolean(ackRetornado.incerto) };
+        return { ok: false, erro: ackRetornado.erro, waId: idRetornado, confirmado: false, incerto: Boolean(ackRetornado.incerto), parcial: Boolean(ackRetornado.parcial), diag: ackRetornado.diag || null, jid, destinoMascarado: mascararJid(jid) };
       }
-      return { ok: true, waId: idRetornado, status: ackRetornado.status, confirmado: true };
+      return { ok: true, waId: idRetornado, status: ackRetornado.status, confirmado: true, parcial: false, diag: ackRetornado.diag || null, jid, destinoMascarado: mascararJid(jid) };
     }
     const ack = await ackPromise;
-    if (!ack.ok) return { ok: false, erro: ack.erro, waId, confirmado: false, incerto: Boolean(ack.incerto) };
-    return { ok: true, waId, status: ack.status, confirmado: true };
+    if (!ack.ok) {
+      return { ok: false, erro: ack.erro, waId, confirmado: false, incerto: Boolean(ack.incerto), parcial: Boolean(ack.parcial), diag: ack.diag || null, status: ack.status || null, jid, destinoMascarado: mascararJid(jid) };
+    }
+    return { ok: true, waId, status: ack.status, confirmado: true, parcial: false, diag: ack.diag || null, jid, destinoMascarado: mascararJid(jid) };
   }
 
   // Envio manual do chat (botão Enviar) pela sessão do robô, com a mesma
@@ -635,8 +898,97 @@ function criarRobo(opcoes) {
         id: r.waId || '', confirmado: false, incerto: Boolean(r.incerto),
       };
     }
-    pausarCadenciaPorEnvioManual(telefone, texto, 'mensagem manual aceita e confirmada pelo servidor do WhatsApp; robô pausado neste lead');
-    return { ok: true, id: r.waId, confirmado: true, status: r.status, via: 'robo' };
+    pausarCadenciaPorEnvioManual(telefone, texto, `mensagem manual ${rotuloStatusWa(r.status)}; robô pausado neste lead`);
+    return { ok: true, id: r.waId, confirmado: true, status: r.status, rotulo: rotuloStatusWa(r.status), diag: r.diag || null, via: 'robo' };
+  }
+
+  // ---------- Teste controlado de entrega ----------
+  // Envia UMA mensagem curta para um número controlado informado pelo
+  // Fernando, sem criar lead, sem avançar cadência de ninguém e sem ligar
+  // a fila do robô. Funciona com o robô pausado. Em modo simulação não
+  // envia de verdade. Número de lead existente é recusado, teste não é
+  // feito em lead. No máximo 5 testes reais por dia.
+  let testeEmAndamento = false;
+  const LIMITE_TESTES_DIA = 5;
+  async function enviarTesteControlado(telefone, opcoes) {
+    const opts = opcoes || {};
+    const validacao = validarTelefoneBrasil(telefone);
+    if (!validacao.ok) return { ok: false, erro: validacao.erro };
+    const state = getState();
+    const leadExistente = (state.leads || []).find((l) => telefonesIguais(l.telefone, validacao.digitos));
+    if (leadExistente) {
+      return { ok: false, erro: 'número pertence a um lead do CRM, teste controlado não é feito em lead', destinoMascarado: validacao.mascarado };
+    }
+    if (testeEmAndamento) return { ok: false, erro: 'já existe um teste de entrega em andamento' };
+    const texto = 'Teste de entrega do CRM Fm Invest. Se você recebeu esta mensagem, me avisa por aqui.';
+    if (robo.simular) {
+      return {
+        ok: true, simulado: true, enviado: false, destinoMascarado: validacao.mascarado,
+        rotulo: 'simulação ligada, nenhuma mensagem real foi enviada',
+        roboAtivo: robo.ativo,
+      };
+    }
+    if (!wa.sock || !wa.conectado) return { ok: false, erro: 'WhatsApp não conectado, conecte pelo QR antes do teste', destinoMascarado: validacao.mascarado };
+    const hoje = dataSP();
+    const testesHoje = (robo.testesEntrega || []).filter((t) => dataSP(t.ts) === hoje && !t.simulado).length;
+    if (testesHoje >= LIMITE_TESTES_DIA) {
+      return { ok: false, erro: `limite de ${LIMITE_TESTES_DIA} testes de entrega por dia atingido`, destinoMascarado: validacao.mascarado };
+    }
+    const timeoutReciboMs = Math.max(0, Math.min(120000, Number(opts.timeoutReciboMs != null ? opts.timeoutReciboMs : 60000) || 0));
+    testeEmAndamento = true;
+    const registro = {
+      ts: new Date().toISOString(), waId: '', jid: validacao.jid,
+      destinoMascarado: validacao.mascarado, texto, status: null,
+      rotulo: 'enviando', parcial: false, diag: null, reciboEm: null,
+    };
+    robo.testesEntrega = robo.testesEntrega || [];
+    robo.testesEntrega.push(registro);
+    if (robo.testesEntrega.length > 50) robo.testesEntrega = robo.testesEntrega.slice(-50);
+    saveRobo();
+    try {
+      const r = await enviarWhatsApp(validacao.digitos, texto);
+      registro.waId = r.waId || '';
+      registro.diag = r.diag || null;
+      registro.parcial = Boolean(r.parcial);
+      if (!r.ok && !r.parcial) {
+        registro.status = typeof r.status === 'number' ? r.status : 0;
+        registro.rotulo = r.incerto ? 'envio incerto sem confirmação do servidor' : rotuloStatusWa(registro.status);
+        registrarLog(null, 'teste-entrega', texto, `destino ${validacao.mascarado}, ${registro.rotulo}, ${r.erro || ''}`);
+        saveRobo();
+        return {
+          ok: false, enviado: false, incerto: Boolean(r.incerto), parcial: false,
+          destinoMascarado: validacao.mascarado, waId: registro.waId,
+          status: registro.status, rotulo: registro.rotulo, erro: r.erro,
+          diag: registro.diag, roboAtivo: robo.ativo,
+        };
+      }
+      registro.status = typeof r.status === 'number' ? r.status : 2;
+      registro.rotulo = r.parcial
+        ? 'aceite parcial pelo servidor (phash), entrega ainda não comprovada'
+        : rotuloStatusWa(registro.status);
+      registrarLog(null, 'teste-entrega', texto,
+        `destino ${validacao.mascarado}, ${registro.rotulo}`
+        + (registro.diag && registro.diag.tempoAckMs != null ? `, ack em ${registro.diag.tempoAckMs}ms` : '')
+        + (registro.diag && registro.diag.serverId ? `, server_id ${registro.diag.serverId}` : ''));
+      saveRobo();
+      const recibo = await aguardarRecibo(registro.waId, validacao.jid, timeoutReciboMs);
+      if (recibo.recebido) {
+        registro.status = recibo.status;
+        registro.rotulo = recibo.rotulo;
+        registro.reciboEm = registro.reciboEm || new Date().toISOString();
+      }
+      saveRobo();
+      return {
+        ok: true, enviado: true, aceito: true, parcial: Boolean(r.parcial),
+        entregue: registro.status >= 3, lido: registro.status >= 4,
+        destinoMascarado: validacao.mascarado, waId: registro.waId,
+        status: registro.status, rotulo: registro.rotulo,
+        diag: registro.diag, reciboAguardadoMs: timeoutReciboMs,
+        reciboRecebido: Boolean(recibo.recebido), roboAtivo: robo.ativo,
+      };
+    } finally {
+      testeEmAndamento = false;
+    }
   }
 
   // ---------- Avisos e log ----------
@@ -772,7 +1124,9 @@ function criarRobo(opcoes) {
       de: 'robo', nome: 'Fernando Mattos', text: montada.texto, ts,
     });
     registrarLog(lead, 'enviado', montada.texto,
-      `aceito e confirmado pelo servidor do WhatsApp (${montada.acao})` + (tardio ? ' [confirmação tardia]' : ''));
+      `${rotuloStatusWa(r.status)} (${montada.acao})` + (tardio ? ' [confirmação tardia]' : '')
+      + (r.diag && r.diag.tempoAckMs != null ? `, ack em ${r.diag.tempoAckMs}ms` : '')
+      + (r.diag && r.diag.serverId ? `, server_id ${r.diag.serverId}` : ''));
     if (montada.chaveVariante) {
       msgs.registrarUsoVariante(robo, montada.etapaVariante, montada.chaveVariante, lead.id, ts, dataSP(ts));
     }
@@ -799,8 +1153,8 @@ function criarRobo(opcoes) {
       entry.confirmacaoPendenteWaId = waId;
       confirmadorAck.aoConfirmarTardio(waId, (ack) => {
         if (entry.confirmacaoPendenteWaId !== waId) return;
-        registrarEnvioConfirmado(lead, entry, montada, { waId, status: ack.status }, new Date(), true);
-      });
+        registrarEnvioConfirmado(lead, entry, montada, { waId, status: ack.status, diag: ack.diag || null }, new Date(), true);
+      }, telefoneParaJid(lead.telefone));
     }
     if (incerto) {
       entry.pausado = true;
@@ -1172,6 +1526,10 @@ function criarRobo(opcoes) {
         enviadosHoje: robo.enviadosHoje.total, limiteDiario: LIMITE_DIARIO,
         leadsAtivos, proximoEnvioISO, proximoLeadNome,
         variantesRegistradas,
+        ultimoTesteEntrega: (() => {
+          const t = (robo.testesEntrega || []).slice(-1)[0];
+          return t ? { ts: t.ts, destinoMascarado: t.destinoMascarado, status: t.status, rotulo: t.rotulo, parcial: Boolean(t.parcial) } : null;
+        })(),
       },
       avisos: robo.avisos.slice(-5),
     };
@@ -1189,7 +1547,7 @@ function criarRobo(opcoes) {
 
   return {
     robo, saveRobo, wa, iniciar, iniciarWhatsApp, tick,
-    agendarEtapa, aoMudarEtapa, processarInbound, simularPasso, status, enviarManual, reagendarProximoEnvio,
+    agendarEtapa, aoMudarEtapa, processarInbound, simularPasso, status, enviarManual, enviarTesteControlado, reagendarProximoEnvio,
     adicionarAviso, registrarLog, entradaLead,
     ligar() { robo.ativo = true; saveRobo(); return { ok: true, ativo: true }; },
     pausar() { robo.ativo = false; saveRobo(); return { ok: true, ativo: false }; },
@@ -1200,10 +1558,15 @@ function criarRobo(opcoes) {
       dentroJanela, dataSP, podeEnviar, isOptOut, parseFiltro, parseReuniao,
       parseValor, parseObjetivo, parseParcela, CADENCIA, PROXIMA_ETAPA,
       montarMensagemPasso, enviarPasso, LIMITE_DIARIO, telefonesIguais,
-      enviarWhatsApp, enviarManual, confirmadorAck, tratarFalhaEnvio, registrarEnvioConfirmado,
-      processarInboundBaileys, ehEnvioProprio,
+      enviarWhatsApp, enviarManual, enviarTesteControlado, confirmadorAck, tratarFalhaEnvio, registrarEnvioConfirmado,
+      processarInboundBaileys, ehEnvioProprio, processarRecibo, aguardarRecibo, buscarMensagemSalva,
+      validarTelefoneBrasil, telefoneParaJid, normalizarJid, jidsEquivalentes, rotuloStatusWa,
+      // Socket falso para testes locais, sem rede. Nunca usar em produção.
+      _setWaParaTeste(sock, conectado, numero) {
+        wa.sock = sock; wa.conectado = Boolean(conectado); wa.numero = numero || '';
+      },
     },
   };
 }
 
-module.exports = { criarRobo, roboPadrao, dentroJanela, dataSP, isOptOut, parseFiltro, parseReuniao, CADENCIA, LIMITE_DIARIO, criarConfirmadorAck, ACK_TIMEOUT_MS, RETRY_FALHA_MS, MAX_FALHAS_ENVIO };
+module.exports = { criarRobo, roboPadrao, dentroJanela, dataSP, isOptOut, parseFiltro, parseReuniao, CADENCIA, LIMITE_DIARIO, criarConfirmadorAck, ACK_TIMEOUT_MS, RETRY_FALHA_MS, MAX_FALHAS_ENVIO, validarTelefoneBrasil, telefoneParaJid, normalizarJid, jidsEquivalentes, rotuloStatusWa, mascararJid };

@@ -30,6 +30,9 @@
 // consórcio como "guardar dinheiro"; sempre como produto, investimento e
 // construção de patrimônio (carta contemplada pode ser vendida, imóvel pode
 // gerar aluguel); sempre com o contexto real do lead (nome, interesse, valor).
+// Saudação e apresentação completa só no primeiro contato (etapa form).
+// Depois disso é follow-up de retomada, sem se apresentar de novo, sem dois
+// pontos no texto de venda e perguntando do momento da pessoa quando couber.
 
 const crypto = require('crypto');
 
@@ -37,18 +40,18 @@ const crypto = require('crypto');
 const MODELOS = [
   { cat: 'Apresentação', tit: 'Primeiro contato', txt: 'Olá, {nome}! Aqui é o Fernando Mattos, especialista em consórcios e representante Servopa. Vi o seu interesse em {interesse} e queria entender melhor o que você está buscando, para te mostrar como o consórcio pode funcionar no seu caso.' },
   { cat: 'Apresentação', tit: 'Apresentação e objetivo', txt: 'Olá, {nome}! Sou o Fernando Mattos, especialista em consórcios e representante Servopa. Trabalho com planejamento de patrimônio através do consórcio, e queria conversar com você sobre o seu objetivo com {interesse}. Quando seria um bom momento para falarmos?' },
-  { cat: 'Validação de interesse', tit: 'Uso próprio ou investimento?', txt: '{nome}, só para eu direcionar a simulação certa para você: o seu objetivo com {interesse} é para uso próprio, como investimento, ou os dois? E o crédito ideal seria perto de {valor}?' },
-  { cat: 'Validação de interesse', tit: 'Nível de conhecimento', txt: 'Olá, {nome}! Antes de montar a proposta, me confirma uma coisa: você já conhece o consórcio ou é a primeira vez que avalia? Assim eu explico no nível certo e já deixo a simulação de {valor} pronta para você.' },
+  { cat: 'Validação de interesse', tit: 'Uso próprio ou investimento?', txt: '{nome}, só para eu direcionar a simulação certa para você, o seu objetivo com {interesse} é para uso próprio, como investimento, ou os dois? E o crédito ideal seria perto de {valor}?' },
+  { cat: 'Validação de interesse', tit: 'Nível de conhecimento', txt: 'Olá, {nome}! Antes de montar a proposta, me confirma uma coisa, você já conhece o consórcio ou é a primeira vez que avalia? Assim eu explico no nível certo e já deixo a simulação de {valor} pronta para você.' },
   { cat: 'Validação de interesse', tit: 'Confirmar valor e objetivo', txt: '{nome}, o crédito de {valor} para {interesse} continua sendo o que você tem em mente? Se o valor ou o prazo mudou, me fala que eu ajusto a simulação antes de te enviar.' },
-  { cat: 'Explicando o consórcio', tit: 'Como funciona', txt: '{nome}, o consórcio é um produto de planejamento: um grupo de pessoas contribui mensalmente e, a cada mês, alguns participantes são contemplados com a carta de crédito de {valor} para {interesse}. Você pode ser contemplado por sorteio ou ofertando um lance, e usa o crédito quando for contemplado.' },
-  { cat: 'Explicando o consórcio', tit: 'Consórcio como investimento', txt: 'Uma coisa importante, {nome}: o consórcio não é só uma forma de comprar. A carta contemplada é um ativo, ela pode ser vendida, e o crédito pode virar um imóvel que gera renda. É por isso que eu trabalho o consórcio como investimento e construção de patrimônio, não só como compra.' },
+  { cat: 'Explicando o consórcio', tit: 'Como funciona', txt: '{nome}, o consórcio é um produto de planejamento, um grupo de pessoas contribui mensalmente e, a cada mês, alguns participantes são contemplados com a carta de crédito de {valor} para {interesse}. Você pode ser contemplado por sorteio ou ofertando um lance, e usa o crédito quando for contemplado.' },
+  { cat: 'Explicando o consórcio', tit: 'Consórcio como investimento', txt: 'Uma coisa importante, {nome}, o consórcio não é só uma forma de comprar. A carta contemplada é um ativo, ela pode ser vendida, e o crédito pode virar um imóvel que gera renda. É por isso que eu trabalho o consórcio como investimento e construção de patrimônio, não só como compra.' },
   { cat: 'Explicando o consórcio', tit: 'Sem juros, com parcelas claras', txt: '{nome}, no consórcio de {interesse} você não paga juros, paga taxa de administração, e a parcela é calculada sobre o crédito de {valor}. Posso te mostrar na simulação como ficam a parcela reduzida antes da contemplação e a parcela depois dela, sem compromisso.' },
   { cat: 'Simulação e proposta', tit: 'Proposta pronta', txt: '{nome}, montei a simulação para o crédito de {valor} em {interesse}. Te envio a proposta com os grupos, as parcelas e o lance estimado. Quer que eu explique ponto a ponto ou prefere olhar primeiro e depois falarmos?' },
   { cat: 'Simulação e proposta', tit: 'Enviar proposta e revisar juntos', txt: 'Olá, {nome}! A proposta para {valor} em {interesse} está pronta. Separei os grupos com as melhores condições de parcela e lance para o seu objetivo. Posso te enviar agora e marcarmos uma conversa rápida para revisar juntos?' },
   { cat: 'Follow-up sem retorno', tit: 'Retomar a conversa', txt: 'Olá, {nome}! Passando para retomar nossa conversa sobre {interesse}. A simulação de {valor} continua valendo, e os grupos mudam de condição ao longo do mês. Quer que eu atualize os números para você?' },
   { cat: 'Follow-up sem retorno', tit: 'Ajustar crédito ou prazo', txt: '{nome}, sei que a rotina aperta. Quando você tiver um momento, me diz se o plano de {valor} para {interesse} ainda faz sentido, ou se prefere que eu ajuste o crédito ou o prazo. Fico à disposição.' },
   { cat: 'Reunião', tit: 'Marcar conversa de 15 minutos', txt: 'Olá, {nome}! Que tal marcarmos uma conversa rápida, de 15 minutos, para revisar a proposta de {valor} para {interesse}? Eu te mostro os grupos e as parcelas, e você tira todas as dúvidas. Qual dia e horário funcionam melhor para você?' },
-  { cat: 'Reunião', tit: 'Confirmar horário', txt: '{nome}, para a nossa reunião sobre {interesse}, já deixo a simulação de {valor} separada. É uma conversa direta, sem compromisso: a ideia é você sair dela sabendo exatamente como o consórcio funcionaria no seu caso. Me confirma o melhor horário.' },
+  { cat: 'Reunião', tit: 'Confirmar horário', txt: '{nome}, para a nossa reunião sobre {interesse}, já deixo a simulação de {valor} separada. É uma conversa direta, sem compromisso, a ideia é você sair dela sabendo exatamente como o consórcio funcionaria no seu caso. Me confirma o melhor horário.' },
 ];
 
 // ---------- Preenchimento de placeholders ----------
@@ -71,32 +74,35 @@ function preencher(txt, lead) {
 }
 
 // ---------- Regras de mensagem: termos proibidos ----------
-const TERMOS_PROIBIDOS = ['desculp', 'guardar dinheiro', 'juntar dinheiro', 'guardando dinheiro', 'poupar dinheiro'];
+const TERMOS_PROIBIDOS = ['desculp', 'guardar dinheiro', 'juntar dinheiro', 'guardando dinheiro', 'poupar dinheiro', 'pode ficar tranquilo', 'fique tranquila', 'passa pela minha mão'];
 function contemProibido(texto) {
   const t = String(texto || '').toLowerCase();
   return TERMOS_PROIBIDOS.filter((p) => t.includes(p));
 }
 
 // ---------- Slots compartilhados ----------
+// Aberturas de FOLLOW-UP, usadas em todas as etapas depois do primeiro
+// contato. Nenhuma se apresenta de novo: a saudação e a apresentação
+// completa já foram na etapa form. Aqui é retomada de conversa.
 const ABERTURAS = [
-  'Olá, {nome}! Aqui é o Fernando Mattos, especialista em consórcios e representante Servopa.',
-  '👀 Oi, {nome}! Tudo bem? Aqui é o Fernando Mattos, da Servopa.',
-  'Fala, {nome}! Tudo certo? Fernando Mattos aqui, especialista em consórcios Servopa.',
-  'Bom dia, {nome}! Aqui é o Fernando Mattos, representante Servopa.',
-  'Olá, {nome}! Fernando Mattos aqui, especialista em consórcios.',
-  'Oi, {nome}! Aqui é o Fernando, da Servopa Consórcios.',
-  '{nome}, tudo bem? Aqui é o Fernando Mattos, especialista em consórcios e representante Servopa.',
-  'Olá, {nome}! Passando aqui porque vi o seu interesse em {interesse}.',
-  '👋 Oi, {nome}! Fernando Mattos, da Servopa, por aqui.',
-  'Fala, {nome}! Aqui é o Fernando Mattos, especialista em consórcios Servopa.',
+  'Fala, {nome}! Passando para retomar nossa conversa.',
+  '{nome}, voltei aqui porque lembrei do seu plano.',
+  'Oi, {nome}! Como está o seu momento para tirar esse plano do papel?',
+  '{nome}, tudo bem? Queria saber como você está vendo esse projeto hoje.',
+  'Fala, {nome}! Retomando o que a gente começou a conversar.',
+  '{nome}, passei aqui para dar sequência no seu plano.',
+  'Oi, {nome}! Me conta como está o seu momento agora.',
+  '{nome}, voltei com uma atualização para o seu caso.',
+  'Fala, {nome}! Queria retomar contigo sem enrolação.',
+  '{nome}, tudo certo? Segui pensando no melhor caminho para você.',
 ];
 const PERGUNTAS = [
-  'Quer que eu atualize os números para você?',
-  'Faz sentido revisarmos juntos?',
-  'Me diz se o plano ainda está nos seus objetivos.',
-  'Qual o melhor momento para falarmos?',
+  'Quer que eu atualize os números para o seu momento de hoje?',
+  'Faz sentido revisarmos juntos o melhor grupo para o seu objetivo?',
+  'Me diz se esse plano ainda está nos seus objetivos.',
+  'Qual o melhor momento para falarmos com calma?',
   'Quer que eu te envie a simulação atualizada?',
-  'Posso te mostrar como ficam as parcelas?',
+  'Posso te mostrar como ficam a parcela reduzida e a parcela depois da contemplação?',
 ];
 const CHAMADAS = [
   'Me responde aqui quando puder, que eu monto a simulação para você.',
@@ -110,23 +116,23 @@ const CHAMADAS = [
 // ---------- Ângulos específicos de cada etapa (o tom da etapa) ----------
 const ANGULOS = {
   insta: [
-    'Vi que você demonstrou interesse em {interesse} e queria te mostrar como o consórcio pode funcionar no seu caso.',
-    'O consórcio de {interesse} pode ser o caminho para você construir patrimônio com parcelas planejadas.',
-    'Muita gente começa pelo consórcio de {interesse} para investir e ver o crédito trabalhar a favor.',
-    'A carta de crédito de {valor} para {interesse} pode virar um ativo: contemplada, ela pode até ser vendida.',
-    'Com o consórcio você planeja a conquista de {interesse} sem pagar juros, só taxa de administração.',
+    'Você demonstrou interesse em {interesse} e eu não queria deixar esse plano parado. Como está o seu momento para avançar?',
+    'Retomando o seu interesse em {interesse}, o consórcio pode ser o caminho para construir patrimônio com parcela planejada e estratégia de contemplação.',
+    'Desde o nosso primeiro contato, segui olhando os grupos de {interesse} pensando no seu caso e no crédito de {valor}.',
+    'A carta de {valor} para {interesse} pode virar um ativo de verdade, contemplada ela pode ser vendida ou virar imóvel gerando renda.',
+    'O ponto que muda o jogo é escolher o grupo certo para o seu objetivo, inclusive grupo que contempla mais rápido pelo lance de fidelidade quando fizer sentido.',
   ],
   whats5: [
-    'Passando para retomar nossa conversa sobre {interesse}: a simulação de {valor} continua valendo.',
+    'Passando para retomar nossa conversa sobre {interesse}, a simulação de {valor} continua valendo.',
     'Os grupos de {interesse} mudam de condição ao longo do mês, e vale revisar os números de {valor}.',
-    'O consórcio de {interesse} é uma forma de construir patrimônio: o crédito contemplado pode virar um imóvel que gera renda.',
+    'O consórcio de {interesse} é uma forma de construir patrimônio, o crédito contemplado pode virar um imóvel que gera renda.',
     'A carta de {valor} para {interesse}, quando contemplada, é um ativo que pode ser vendido.',
     'Sem juros e com parcelas planejadas, o plano de {valor} para {interesse} cabe no seu ritmo.',
   ],
   whats2: [
     'Tivemos contemplações recentes nos grupos de {interesse}, e o plano de {valor} segue com boas condições.',
     'Abriu grupo novo de {interesse}, e eu já separei a simulação de {valor} para você comparar.',
-    'Queria só confirmar com você: o plano de {valor} para {interesse} ainda faz sentido?',
+    'Queria só confirmar com você se o plano de {valor} para {interesse} ainda faz sentido?',
     'A condição dos grupos de {interesse} mudou esta semana, e a simulação de {valor} ficou ainda mais interessante.',
     'Antes de encerrar o acompanhamento por aqui, queria te mostrar os números atualizados de {valor} para {interesse}.',
   ],
@@ -140,7 +146,7 @@ const ANGULOS = {
   reaq2: [
     'Esta é uma das últimas vezes que te procuro sobre {interesse}, e queria deixar a simulação de {valor} atualizada com você.',
     'Se o plano de {valor} para {interesse} ainda estiver nos seus planos, vale revisar os números agora.',
-    'Deixo aqui um resumo direto: crédito de {valor} para {interesse}, sem juros, com parcela planejada.',
+    'Deixo aqui um resumo direto, crédito de {valor} para {interesse}, sem juros, com parcela planejada.',
     'O consórcio de {interesse} pode ser o passo que faltava no seu planejamento de patrimônio.',
     'Quando fizer sentido para você, a proposta de {valor} para {interesse} já está pronta.',
   ],
@@ -166,7 +172,7 @@ const ANGULOS = {
     'A assinatura digital é rápida e você resolve em poucos minutos.',
   ],
   geladeira: [
-    'Novidade nos grupos de {interesse} este mês: as condições mudaram e vale conferir.',
+    'Novidade nos grupos de {interesse} este mês, as condições mudaram e vale conferir.',
     'Tivemos contemplações nos grupos de {interesse} e lembrei do seu plano de {valor}.',
     'O mercado de {interesse} segue movimentado, e o consórcio continua sendo um bom planejamento.',
     'Tem grupo novo de {interesse} com parcelas interessantes para o crédito de {valor}.',
@@ -192,16 +198,16 @@ const FORM_APRESENTACOES = [
   'Sou especialista em consórcios e representante Servopa, e trabalho o consórcio como investimento e construção de patrimônio, não só como compra.',
 ];
 const FORM_FILTROS = [
-  'Para direcionar a simulação certa: qual valor de crédito você busca, e o objetivo é investir, comprar, construir, reformar ou comprar um carro? E qual parcela mensal cabe no seu orçamento?',
-  'Me confirma três coisas para eu montar a simulação: o valor do crédito, se é para investir ou comprar, e a parcela que cabe no seu bolso.',
-  'Qual crédito você tem em mente, e para qual objetivo: investir, comprar, construir, reformar ou carro? E quanto você consegue pagar por mês?',
-  'Para eu deixar a proposta no ponto: valor do crédito, objetivo e parcela ideal. Pode me passar esses três?',
-  'O que você está buscando: crédito para investir, comprar, construir, reformar ou carro? E qual valor e parcela fazem sentido para você?',
+  'Para direcionar a simulação certa, qual valor de crédito você busca e o objetivo é investir, comprar, construir, reformar ou comprar um carro? E qual parcela mensal cabe no seu orçamento?',
+  'Me confirma três coisas para eu montar a simulação, o valor do crédito, se é para investir ou comprar, e a parcela que cabe no seu bolso.',
+  'Qual crédito você tem em mente, e para qual objetivo, investir, comprar, construir, reformar ou carro? E quanto você consegue pagar por mês?',
+  'Para eu deixar a proposta no ponto, valor do crédito, objetivo e parcela ideal. Pode me passar esses três?',
+  'O que você está buscando, crédito para investir, comprar, construir, reformar ou carro? E qual valor e parcela fazem sentido para você?',
   'Me fala o valor do crédito que você imagina, o objetivo e a parcela mensal que cabe no orçamento, que eu já monto a simulação.',
-  'Só para direcionar: o seu plano é para investimento ou uso próprio? E qual valor de crédito e parcela você tem em mente?',
+  'Só para direcionar, o seu plano é para investimento ou uso próprio? E qual valor de crédito e parcela você tem em mente?',
   'Qual valor de carta você está avaliando, e a parcela mensal ideal seria em torno de quanto?',
   'Me conta seu objetivo com o consórcio e o valor do crédito, que eu preparo a simulação com a parcela que cabe para você.',
-  'Para começar: quanto de crédito, para qual objetivo, e qual parcela mensal? Com isso eu monto tudo para você.',
+  'Para começar, quanto de crédito, para qual objetivo, e qual parcela mensal? Com isso eu monto tudo para você.',
 ];
 
 // ---------- Configuração das etapas do motor ----------
@@ -370,7 +376,7 @@ function perguntaFiltro(falta, lead) {
   }
   if (falta.valor && falta.parcela) return { texto: `${nome}, só me confirma o valor do crédito e a parcela mensal que cabe no seu orçamento, que eu já monto a simulação.`, foco: 'valor-parcela' };
   if (falta.valor) return { texto: `${nome}, qual valor de crédito você está buscando? Com o valor eu deixo a simulação pronta para você.`, foco: 'valor' };
-  if (falta.objetivo) return { texto: `${nome}, me conta: o seu objetivo com ${((lead && lead.interesse) || 'consórcio')} é investir, comprar, construir, reformar ou comprar um carro?`, foco: 'objetivo' };
+  if (falta.objetivo) return { texto: `${nome}, me conta, o seu objetivo com ${((lead && lead.interesse) || 'consórcio')} é investir, comprar, construir, reformar ou comprar um carro?`, foco: 'objetivo' };
   if (falta.parcela) return { texto: `${nome}, qual parcela mensal cabe no seu orçamento hoje? Assim eu monto o plano no valor certo para você.`, foco: 'parcela' };
   return { texto: '', foco: 'completo' };
 }
