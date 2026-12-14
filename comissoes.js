@@ -1,0 +1,546 @@
+// comissoes.js — Sisteminha de comissões do CRM Consórcio Servopa – Fm Invest
+// Calibrado em 2026-12-14 com a imagem do Programa Musado enviada pelo Fernando.
+//
+// Tabela de comissões novos, percentual do crédito por parcela paga pelo cliente:
+// - Imóvel: parcelas 1, 2, 4, 5, 6 e 7 com 0,5% cada e última parcela de
+//   0,5% na 12ª para faixa preta ou na 18ª para as demais faixas. Total 3,5%.
+// - Móvel: parcelas 1, 3 e 5 com 1,0% cada e parcela 10 com 0,5%. Total 3,5%.
+// - Calendário reconciliado em 2026-12-14 com fechamento Servopa de
+//   08/12/2026 e recebimentos de novembro: comissão entra no próximo
+//   fechamento quinzenal, dias 8 e 24, estritamente depois do pagamento do
+//   cliente, com crédito estimado 6 dias depois do fechamento. Exemplo real:
+//   pagamentos de 30/11, 02/12 e 07/12 fecharam em 08/12 e creditaram em 14/12.
+// - Parcela reduzida Flex: metade dos percentuais da tabela no fluxo normal e
+//   a outra metade retida até o faturamento do bem. Premissa visível e fácil
+//   de ajustar em REGRAS.fatorReduzida.
+// - Incentivo Musado por faixa, percentual sobre o valor do evento pago na
+//   parcela indicada para a faixa, com fechamento no fim do mês da parcela.
+//   No Flex 50% o valor do evento é metade do crédito, então o incentivo
+//   também cai pela metade, como no bônus de outubro de 2026: 0,50% sobre
+//   metade do crédito. Faixa amarela não recebe incentivo.
+// - Cliente com 6 a 12 parcelas pagas sai do fluxo mensal contínuo, mas
+//   parcelas futuras pontuais da tabela, como 7ª, 10ª, 12ª ou 18ª, aparecem
+//   na data delas se ainda não foram pagas. Premissa para o Fernando validar.
+const REGRAS = {
+  diaRecebimento: 8,
+  diasFechamentoComissao: [8, 24],
+  diasCreditoAposFechamento: 6,
+  diasCreditoAposIncentivo: 6,
+  fatorReduzida: 0.5,
+  tabela: {
+    imovel: [
+      { parcela: 1, taxa: 0.005 },
+      { parcela: 2, taxa: 0.005 },
+      { parcela: 4, taxa: 0.005 },
+      { parcela: 5, taxa: 0.005 },
+      { parcela: 6, taxa: 0.005 },
+      { parcela: 7, taxa: 0.005 },
+      // parcela resolvida pela faixa em tabelaDaVenda: 12 preta, 18 demais.
+      { parcela: null, ultima: true, taxa: 0.005 },
+    ],
+    automovel: [
+      { parcela: 1, taxa: 0.01 },
+      { parcela: 3, taxa: 0.01 },
+      { parcela: 5, taxa: 0.01 },
+      { parcela: 10, taxa: 0.005 },
+    ],
+  },
+  parcelaUltimaImovel: { preta: 12, padrao: 18 },
+};
+
+// Faixas do Programa Musado de incentivo de vendas, dados da imagem.
+const FAIXAS = [
+  { id: 'verde', nome: 'Faixa verde', cor: '#1E9E4A', metaVendaImovel: 250000, retencaoImovel36m: 0.60, parcelasPagasPct: 0.60, metaVendaMovel: 150000, retencaoMovel18m: 0.79, tempoParceriaMeses: 0, taxaIncentivo: 0.005, parcelaIncentivo: 5 },
+  { id: 'azul', nome: 'Faixa azul', cor: '#1D5FBF', metaVendaImovel: 500000, retencaoImovel36m: 0.65, parcelasPagasPct: 0.65, metaVendaMovel: 300000, retencaoMovel18m: 0.84, tempoParceriaMeses: 6, taxaIncentivo: 0.007, parcelaIncentivo: 4 },
+  { id: 'marrom', nome: 'Faixa marrom', cor: '#7A4A21', metaVendaImovel: 600000, retencaoImovel36m: 0.70, parcelasPagasPct: 0.70, metaVendaMovel: 400000, retencaoMovel18m: 0.89, tempoParceriaMeses: 12, taxaIncentivo: 0.009, parcelaIncentivo: 3 },
+  { id: 'preta', nome: 'Faixa preta', cor: '#111111', metaVendaImovel: 700000, retencaoImovel36m: 0.75, parcelasPagasPct: 0.75, metaVendaMovel: 500000, retencaoMovel18m: 0.94, tempoParceriaMeses: 18, taxaIncentivo: 0.012, parcelaIncentivo: 2 },
+];
+function numeroValido(v, padrao, min, max) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= min && n <= max ? n : padrao;
+}
+function taxaValida(v, padrao) { return numeroValido(v, padrao, 0, 1); }
+function normalizarConfigComissoes(input) {
+  const cfg = input && typeof input === 'object' ? input : {};
+  const faixasIn = cfg.faixas && typeof cfg.faixas === 'object' ? cfg.faixas : {};
+  const faixas = {};
+  for (const f of FAIXAS) {
+    const atual = faixasIn[f.id] && typeof faixasIn[f.id] === 'object' ? faixasIn[f.id] : {};
+    faixas[f.id] = {
+      id: f.id, nome: f.nome, cor: f.cor,
+      metaVendaImovel: numeroValido(atual.metaVendaImovel, f.metaVendaImovel, 0, 100000000),
+      retencaoImovel36m: taxaValida(atual.retencaoImovel36m, f.retencaoImovel36m),
+      parcelasPagasPct: taxaValida(atual.parcelasPagasPct, f.parcelasPagasPct),
+      metaVendaMovel: numeroValido(atual.metaVendaMovel, f.metaVendaMovel, 0, 100000000),
+      retencaoMovel18m: taxaValida(atual.retencaoMovel18m, f.retencaoMovel18m),
+      tempoParceriaMeses: Math.round(numeroValido(atual.tempoParceriaMeses, f.tempoParceriaMeses, 0, 600)),
+      taxaIncentivo: taxaValida(atual.taxaIncentivo, f.taxaIncentivo),
+      parcelaIncentivo: Math.round(numeroValido(atual.parcelaIncentivo, f.parcelaIncentivo, 1, 60)),
+      observacao: typeof atual.observacao === 'string' ? atual.observacao : 'Programa Musado calibrado pela imagem enviada em 2026-12-14.',
+      aguardandoMusado: false,
+    };
+  }
+  const faixaAtual = FAIXAS.some((f) => f.id === cfg.faixaAtual) ? cfg.faixaAtual : 'verde';
+  const calIn = cfg.calendario && typeof cfg.calendario === 'object' ? cfg.calendario : {};
+  const diasFechamento = Array.isArray(calIn.diasFechamentoComissao)
+    ? calIn.diasFechamentoComissao.map((d) => Math.round(Number(d))).filter((d) => d >= 1 && d <= 28)
+    : [];
+  const calendario = {
+    diasFechamentoComissao: diasFechamento.length ? [...new Set(diasFechamento)].sort((a, b) => a - b) : [...REGRAS.diasFechamentoComissao],
+    diasCreditoAposFechamento: Math.round(numeroValido(calIn.diasCreditoAposFechamento, REGRAS.diasCreditoAposFechamento, 0, 60)),
+    diasCreditoAposIncentivo: Math.round(numeroValido(calIn.diasCreditoAposIncentivo, REGRAS.diasCreditoAposIncentivo, 0, 60)),
+  };
+  return { faixaAtual, faixas, calendario, versaoRegras: 'musado-historico-2026-12-14', avisoFaixaAmarela: 'Faixa amarela não recebe incentivo.' };
+}
+function regrasDaFaixa(config) {
+  const cfg = normalizarConfigComissoes(config);
+  return cfg.faixas[cfg.faixaAtual];
+}
+function tabelaDaVenda(venda, faixaId) {
+  return REGRAS.tabela[venda.segmento].map((item) => ({
+    parcela: item.ultima
+      ? (faixaId === 'preta' ? REGRAS.parcelaUltimaImovel.preta : REGRAS.parcelaUltimaImovel.padrao)
+      : item.parcela,
+    taxa: item.taxa,
+    ultima: !!item.ultima,
+  }));
+}
+
+function arredondar(v) { return Math.round(Number(v || 0) * 100) / 100; }
+
+function parseDataISO(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return { ano: Number(m[1]), mes: Number(m[2]), dia: Number(m[3]) };
+}
+function iso(ano, mes, dia) {
+  return ano + '-' + String(mes).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+}
+// Dia de recebimento `offset` meses depois do mês da data base.
+function dataRecebimento(dataBaseISO, offsetMeses, diaRecebimento) {
+  const d = parseDataISO(dataBaseISO);
+  if (!d) return null;
+  const total = (d.ano * 12 + (d.mes - 1)) + offsetMeses;
+  const ano = Math.floor(total / 12);
+  const mes = (total % 12) + 1;
+  const ultimoDia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return iso(ano, mes, Math.min(diaRecebimento || REGRAS.diaRecebimento, ultimoDia));
+}
+// Próxima data de recebimento depois do faturamento (dia 8 estritamente depois,
+// ou no próprio dia 8 se faturar antes dele no mesmo mês).
+function proximaDataRecebimento(dataISO, diaRecebimento) {
+  const d = parseDataISO(dataISO);
+  if (!d) return null;
+  const dia = diaRecebimento || REGRAS.diaRecebimento;
+  if (d.dia < dia) return iso(d.ano, d.mes, dia);
+  return dataRecebimento(dataISO, 1, dia);
+}
+function somarDias(dataISO, dias) {
+  const d = parseDataISO(dataISO);
+  if (!d) return null;
+  const dt = new Date(Date.UTC(d.ano, d.mes - 1, d.dia + dias));
+  return iso(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+}
+function somarMeses(dataISO, meses, diaPreferido) {
+  const d = parseDataISO(dataISO);
+  if (!d) return null;
+  const total = (d.ano * 12 + (d.mes - 1)) + meses;
+  const ano = Math.floor(total / 12);
+  const mes = (total % 12) + 1;
+  const ultimoDia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return iso(ano, mes, Math.min(diaPreferido || d.dia, ultimoDia));
+}
+// Data estimada em que o cliente paga a parcela: a primeira na entrada ou
+// venda e as seguintes mês a mês no dia de vencimento, quando conhecido.
+function dataPagamentoCliente(venda, parcelaCliente) {
+  // Com último pagamento conhecido da base Servopa, ancorar nele: a parcela
+  // futura cai tantos meses depois quantas faltam, e a já paga, antes dele.
+  if (venda.dataUltimoPagamento && venda.parcelasPagas > 0) {
+    return somarMeses(venda.dataUltimoPagamento, parcelaCliente - venda.parcelasPagas);
+  }
+  if (parcelaCliente <= 1) return venda.dataEntrada || venda.dataVenda;
+  return somarMeses(venda.dataVenda, parcelaCliente - 1, venda.diaVencimento || undefined);
+}
+// Crédito da comissão: próximo fechamento quinzenal estritamente depois do
+// pagamento do cliente, mais os dias até o crédito em conta.
+function dataCreditoComissao(dataPagamentoISO, calendario) {
+  const d = parseDataISO(dataPagamentoISO);
+  if (!d) return null;
+  const cal = calendario || REGRAS;
+  const dias = cal.diasFechamentoComissao || REGRAS.diasFechamentoComissao;
+  const fechamentoMes = dias.find((dia) => dia > d.dia);
+  const fechamento = fechamentoMes
+    ? iso(d.ano, d.mes, fechamentoMes)
+    : somarMeses(dataPagamentoISO, 1, dias[0]);
+  return somarDias(fechamento, cal.diasCreditoAposFechamento ?? REGRAS.diasCreditoAposFechamento);
+}
+// Crédito do incentivo: fechamento no fim do mês em que a parcela indicada
+// é paga, mais os dias até o crédito.
+function dataCreditoIncentivo(dataPagamentoISO, calendario) {
+  const d = parseDataISO(dataPagamentoISO);
+  if (!d) return null;
+  const cal = calendario || REGRAS;
+  const ultimoDia = new Date(Date.UTC(d.ano, d.mes, 0)).getUTCDate();
+  return somarDias(iso(d.ano, d.mes, ultimoDia), cal.diasCreditoAposIncentivo ?? REGRAS.diasCreditoAposIncentivo);
+}
+
+function normalizarVenda(v, idGen, faixaAtual) {
+  const segmento = String(v.segmento || '').toLowerCase().startsWith('auto') || String(v.segmento || '').toUpperCase() === 'MOVEL' ? 'automovel' : 'imovel';
+  return {
+    id: v.id || idGen(),
+    cliente: String(v.cliente || '').trim(),
+    dataVenda: String(v.dataVenda || '').slice(0, 10),
+    dataEntrada: v.dataEntrada ? String(v.dataEntrada).slice(0, 10) : '',
+    diaVencimento: Math.min(28, Math.max(0, parseInt(v.diaVencimento, 10) || 0)),
+    dataUltimoPagamento: v.dataUltimoPagamento ? String(v.dataUltimoPagamento).slice(0, 10) : '',
+    segmento,
+    credito: arredondar(v.credito),
+    tipoParcela: v.tipoParcela === 'reduzida' ? 'reduzida' : 'cheia',
+    grupo: String(v.grupo || '').trim(),
+    cota: String(v.cota || '').trim(),
+    contrato: String(v.contrato || '').trim(),
+    parcelasPagas: Math.max(0, parseInt(v.parcelasPagas, 10) || 0),
+    situacao: v.situacao === 'cancelado' ? 'cancelado' : 'ativo',
+    dataFaturamento: v.dataFaturamento ? String(v.dataFaturamento).slice(0, 10) : '',
+    contemplado: !!v.contemplado,
+    diaRecebimento: Math.min(28, Math.max(1, parseInt(v.diaRecebimento, 10) || REGRAS.diaRecebimento)),
+    origem: v.origem || 'manual',
+    faixa: FAIXAS.some((f) => f.id === v.faixa) ? v.faixa : (FAIXAS.some((f) => f.id === faixaAtual) ? faixaAtual : 'verde'),
+  };
+}
+
+// Gera a agenda completa de recebimentos de uma venda.
+// Status: recebida (parcela do cliente já paga), a-receber (data vencida ou
+// no mês corrente), prevista (data futura), retida (metade da reduzida
+// aguardando faturamento), cancelada (futura de venda cancelada).
+function gerarAgenda(venda, hojeISO, config) {
+  const hoje = hojeISO || new Date().toISOString().slice(0, 10);
+  const cfg = normalizarConfigComissoes(config);
+  const faixa = cfg.faixas[cfg.faixaAtual];
+  const fator = venda.tipoParcela === 'reduzida' ? REGRAS.fatorReduzida : 1;
+  const tabela = tabelaDaVenda(venda, cfg.faixaAtual);
+  const agenda = [];
+  function statusPorData(data) { return data <= hoje ? 'a-receber' : 'prevista'; }
+  function statusEvento(parcelaCliente, data) {
+    if (venda.parcelasPagas >= parcelaCliente) return 'recebida';
+    if (venda.situacao === 'cancelado') return 'cancelada';
+    return statusPorData(data);
+  }
+
+  for (const item of tabela) {
+    // Faturamento/alienação acelera as parcelas de comissão ainda não pagas
+    // junto com a metade retida, como nos fechamentos reais de móvel
+    // contemplado em 20/03/2026 e 10/11/2026, com parcelas 3, 5 e 10 e a
+    // retida de 3,5% sobre o valor do evento no mesmo fechamento.
+    const acelerada = venda.dataFaturamento && venda.parcelasPagas < item.parcela && venda.situacao !== 'cancelado';
+    const data = acelerada
+      ? dataCreditoComissao(venda.dataFaturamento, cfg.calendario)
+      : dataCreditoComissao(dataPagamentoCliente(venda, item.parcela), cfg.calendario);
+    agenda.push({
+      id: venda.id + ':comissao:' + (item.ultima ? 'ultima' : item.parcela),
+      vendaId: venda.id, cliente: venda.cliente,
+      tipo: 'comissao', indice: item.parcela, parcelaCliente: item.parcela,
+      taxa: item.taxa * fator,
+      data, valor: arredondar(venda.credito * item.taxa * fator),
+      status: acelerada ? statusPorData(data) : statusEvento(item.parcela, data),
+    });
+  }
+
+  const dataIncentivo = dataCreditoIncentivo(dataPagamentoCliente(venda, faixa.parcelaIncentivo), cfg.calendario);
+  agenda.push({
+    id: venda.id + ':incentivo:1', vendaId: venda.id, cliente: venda.cliente,
+    tipo: 'incentivo', indice: 1, parcelaCliente: faixa.parcelaIncentivo,
+    taxa: faixa.taxaIncentivo * fator, faixa: faixa.id,
+    data: dataIncentivo,
+    valor: arredondar(venda.credito * faixa.taxaIncentivo * fator),
+    status: statusEvento(faixa.parcelaIncentivo, dataIncentivo),
+  });
+
+  if (venda.tipoParcela === 'reduzida') {
+    const taxaTabelaTotal = tabela.reduce((t, item) => t + item.taxa, 0);
+    const valorRetido = arredondar(venda.credito * taxaTabelaTotal * (1 - REGRAS.fatorReduzida));
+    if (venda.situacao === 'cancelado') {
+      agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, data: null, valor: valorRetido, status: 'cancelada' });
+    } else if (venda.dataFaturamento) {
+      const data = dataCreditoComissao(venda.dataFaturamento, cfg.calendario);
+      agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, data, valor: valorRetido, status: statusPorData(data) });
+    } else {
+      agenda.push({ id: venda.id + ':retida:1', vendaId: venda.id, cliente: venda.cliente, tipo: 'retida', indice: 1, data: null, valor: valorRetido, status: 'retida' });
+    }
+  }
+  return agenda;
+}
+
+// Regenera a agenda preservando recebimentos já marcados como recebidos.
+function regenerarAgenda(venda, recebimentosAtuais, hojeISO, config) {
+  const recebidos = new Map((recebimentosAtuais || []).filter((r) => r.status === 'recebida').map((r) => [r.id, r]));
+  const nova = gerarAgenda(venda, hojeISO, config);
+  const idsNovos = new Set(nova.map((r) => r.id));
+  const resultado = nova.map((r) => (recebidos.has(r.id) ? recebidos.get(r.id) : r));
+  // Recebido que não existe mais na nova agenda continua no histórico.
+  for (const [id, r] of recebidos) if (!idsNovos.has(id)) resultado.push(r);
+  return resultado;
+}
+
+// Recalcula recebimentos ainda não recebidos das vendas ativas com a faixa
+// atual da configuração, preservando recebidos e vendas canceladas.
+function recalcularRecebimentos(vendas, recebimentos, config, hojeISO) {
+  const cfg = normalizarConfigComissoes(config);
+  const porVenda = new Map();
+  for (const r of recebimentos || []) {
+    if (!porVenda.has(r.vendaId)) porVenda.set(r.vendaId, []);
+    porVenda.get(r.vendaId).push(r);
+  }
+  let recalculados = 0;
+  const vendasAtualizadas = [];
+  const recebimentosAtualizados = [];
+  const idsVendas = new Set();
+  for (const vendaOriginal of vendas || []) {
+    idsVendas.add(vendaOriginal.id);
+    if (vendaOriginal.situacao === 'cancelado') {
+      vendasAtualizadas.push(vendaOriginal);
+      recebimentosAtualizados.push(...(porVenda.get(vendaOriginal.id) || []));
+      continue;
+    }
+    const venda = { ...vendaOriginal, faixa: cfg.faixaAtual };
+    const atuais = porVenda.get(venda.id) || [];
+    const agenda = regenerarAgenda(venda, atuais, hojeISO, cfg);
+    const antigos = new Map(atuais.map((r) => [r.id, r]));
+    for (const r of agenda) {
+      if (r.status === 'recebida') continue;
+      const antigo = antigos.get(r.id);
+      if (!antigo || antigo.valor !== r.valor || antigo.status !== r.status || antigo.data !== r.data) recalculados += 1;
+    }
+    vendasAtualizadas.push(venda);
+    recebimentosAtualizados.push(...agenda);
+  }
+  // Recebimentos órfãos ficam no histórico.
+  for (const r of recebimentos || []) if (!idsVendas.has(r.vendaId)) recebimentosAtualizados.push(r);
+  return { vendas: vendasAtualizadas, recebimentos: recebimentosAtualizados, recalculados, config: cfg };
+}
+function trocarFaixa(config, faixaId, vendas, recebimentos, hojeISO) {
+  const cfg = normalizarConfigComissoes(config);
+  if (!FAIXAS.some((f) => f.id === faixaId)) throw new Error('faixa inválida');
+  cfg.faixaAtual = faixaId;
+  return recalcularRecebimentos(vendas, recebimentos, cfg, hojeISO);
+}
+function atualizarFaixa(config, faixaId, dados, vendas, recebimentos, hojeISO) {
+  const cfg = normalizarConfigComissoes(config);
+  if (!FAIXAS.some((f) => f.id === faixaId)) throw new Error('faixa inválida');
+  const d = dados && typeof dados === 'object' ? dados : {};
+  const atual = cfg.faixas[faixaId];
+  // A tela manda percentuais, por exemplo 3 para 3% e 0,5 para 0,5%.
+  const pct = (v, padrao) => {
+    if (v === undefined || v === null || v === '') return padrao;
+    const n = Number(String(v).replace(',', '.'));
+    if (!Number.isFinite(n) || n < 0 || n > 100) return padrao;
+    return Math.round((n / 100) * 1000000) / 1000000;
+  };
+  atual.taxaIncentivo = pct(d.taxaIncentivo, atual.taxaIncentivo);
+  atual.retencaoImovel36m = pct(d.retencaoImovel36m, atual.retencaoImovel36m);
+  atual.parcelasPagasPct = pct(d.parcelasPagasPct, atual.parcelasPagasPct);
+  atual.retencaoMovel18m = pct(d.retencaoMovel18m, atual.retencaoMovel18m);
+  const inteiro = (v, padrao, min, max) => {
+    if (v === undefined || v === null || v === '') return padrao;
+    const n = Number(String(v).replace(/[^0-9.-]/g, ''));
+    return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : padrao;
+  };
+  const moeda = (v, padrao) => {
+    if (v === undefined || v === null || v === '') return padrao;
+    const n = Number(String(v).replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, ''));
+    return Number.isFinite(n) && n >= 0 ? arredondar(n) : padrao;
+  };
+  atual.metaVendaImovel = moeda(d.metaVendaImovel, atual.metaVendaImovel);
+  atual.metaVendaMovel = moeda(d.metaVendaMovel, atual.metaVendaMovel);
+  atual.tempoParceriaMeses = inteiro(d.tempoParceriaMeses, atual.tempoParceriaMeses, 0, 600);
+  atual.parcelaIncentivo = inteiro(d.parcelaIncentivo, atual.parcelaIncentivo, 1, 60);
+  if (typeof d.observacao === 'string') atual.observacao = d.observacao;
+  atual.aguardandoMusado = false;
+  if (cfg.faixaAtual === faixaId) return recalcularRecebimentos(vendas, recebimentos, cfg, hojeISO);
+  return { vendas: vendas || [], recebimentos: recebimentos || [], recalculados: 0, config: cfg };
+}
+
+function chaveDedupe(venda) {
+  if (venda.contrato) return 'contrato:' + venda.contrato.replace(/\s+/g, '').toUpperCase();
+  if (venda.grupo || venda.cota) return 'grupo-cota:' + venda.grupo + '|' + venda.cota;
+  return null;
+}
+
+// --- Importação da base de produção Servopa (CSV ponto e vírgula) ---
+function parseCSV(texto) {
+  const linhas = String(texto || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
+  if (!linhas.length) return [];
+  const cabecalho = dividirLinha(linhas[0]).map((c) => c.trim());
+  return linhas.slice(1).map((linha) => {
+    const cols = dividirLinha(linha);
+    const obj = {};
+    cabecalho.forEach((c, i) => { obj[c] = (cols[i] || '').trim(); });
+    return obj;
+  });
+}
+function dividirLinha(linha) {
+  const cols = []; let atual = ''; let aspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (aspas) {
+      if (ch === '"' && linha[i + 1] === '"') { atual += '"'; i++; }
+      else if (ch === '"') aspas = false;
+      else atual += ch;
+    } else if (ch === '"') aspas = true;
+    else if (ch === ';') { cols.push(atual); atual = ''; }
+    else atual += ch;
+  }
+  cols.push(atual);
+  return cols;
+}
+function parseMoeda(s) {
+  const limpo = String(s || '').replace(/[^0-9,.-]/g, '');
+  if (!limpo) return 0;
+  return arredondar(limpo.replace(/\./g, '').replace(',', '.'));
+}
+function parseDataBR(s) {
+  const m = String(s || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+}
+// Converte linhas da base em vendas, sem CPF, e-mail ou telefone.
+function vendasDaBaseServopa(textoCSV, idGen, faixaAtual) {
+  return parseCSV(textoCSV).map((r) => {
+    const flex = String(r.ST_FLEX || '').trim().toUpperCase() === 'S' || parseFloat(String(r.TX_FLEX || '').replace(',', '.')) > 0;
+    return normalizarVenda({
+      cliente: r.NM_CONSORCIADO || '',
+      dataVenda: parseDataBR(r.DT_VENDA),
+      dataEntrada: parseDataBR(r.DT_ENTRADA),
+      diaVencimento: parseInt(r.NR_DIAVENC, 10) || 0,
+      dataUltimoPagamento: parseDataBR(r.DT_ULTIMO_PAGAMENTO),
+      segmento: String(r.DS_SEGMENTO || '').trim().toUpperCase() === 'MOVEL' ? 'automovel' : 'imovel',
+      credito: parseMoeda(r.VL_CREDITO),
+      tipoParcela: flex ? 'reduzida' : 'cheia',
+      grupo: r.NR_GRUPO || '',
+      cota: r.NR_COTA || '',
+      contrato: r.NR_CONTRATO || '',
+      parcelasPagas: parseInt(r.QT_PARCELAS_PAGAS, 10) || 0,
+      situacao: String(r.DS_SITUACAO || '').trim().toUpperCase() === 'CANCELADO' ? 'cancelado' : 'ativo',
+      contemplado: String(r.ST_CONTEMPLADO || '').trim().toUpperCase() === 'S',
+      dataFaturamento: parseDataBR(r['DT_ALIENA                                                                                                                                                '] || r.DT_ALIENA || ''),
+      origem: 'importacao-servopa',
+    }, idGen, faixaAtual);
+  }).filter((v) => v.cliente && v.dataVenda && v.credito > 0);
+}
+
+
+// --- Importação do histórico de fechamentos Servopa ---
+// Aceita CSVs de fechamento de comissão e de bônus incentivo, deduplica por
+// contrato, tipo, parcela, data e valor, e nunca lê nome, contato ou e-mail.
+// Linha de 3,5% com origem inclusão de plano é a metade retida liberada no
+// faturamento. Parcela 000 de inclusão é a primeira parcela da tabela.
+function historicoDaServopa(textosCSV) {
+  const vistos = new Set();
+  const linhas = [];
+  for (const texto of textosCSV || []) {
+    for (const r of parseCSV(texto)) {
+      let linha = null;
+      if (r['VLR COMISSAO'] !== undefined) {
+        const pct = parseFloat(String(r['% COMIS'] || '').replace(',', '.')) || 0;
+        const parcelaBruta = parseInt(r.PARCELA, 10) || 0;
+        linha = {
+          contrato: String(r.CONTRATO || '').trim().toUpperCase(),
+          tipo: pct === 3.5 ? 'retida' : 'comissao',
+          parcelaCliente: pct === 3.5 ? null : (parcelaBruta === 0 ? 1 : parcelaBruta),
+          dataFechamento: parseDataBR(r['DT PAGAM']),
+          valor: parseMoeda(r['VLR COMISSAO']),
+          origem: String(r.ORIGEM || '').trim(),
+        };
+      } else if (r['VLR. BONUS'] !== undefined) {
+        linha = {
+          contrato: String(r.CONTRATO || '').trim().toUpperCase(),
+          tipo: 'incentivo',
+          parcelaCliente: parseInt(r.PARCELA, 10) || null,
+          dataFechamento: '',
+          valor: parseMoeda(r['VLR. BONUS']),
+          origem: 'BONUS INCENTIVO',
+        };
+      }
+      if (!linha || !linha.contrato || !(linha.valor > 0)) continue;
+      const chave = [linha.contrato, linha.tipo, linha.parcelaCliente, linha.dataFechamento, linha.valor].join('|');
+      if (vistos.has(chave)) continue;
+      vistos.add(chave);
+      linhas.push(linha);
+    }
+  }
+  return linhas;
+}
+// Casa o histórico com as vendas por contrato e marca recebidos com data
+// real de crédito estimada, fechamento mais dias de crédito. Linha que casa
+// com item da agenda substitui o item; linha extra vira histórico próprio.
+function aplicarHistoricoServopa(vendas, recebimentos, textosCSV, config) {
+  const cfg = normalizarConfigComissoes(config);
+  const porContrato = new Map((vendas || []).map((v) => [String(v.contrato || '').trim().toUpperCase(), v]));
+  const resultado = (recebimentos || []).slice();
+  const indicePorId = new Map(resultado.map((r, i) => [r.id, i]));
+  let aplicados = 0; let semVenda = 0; let duplicados = 0;
+  for (const linha of historicoDaServopa(textosCSV)) {
+    const venda = porContrato.get(linha.contrato);
+    if (!venda) { semVenda += 1; continue; }
+    const data = linha.dataFechamento
+      ? somarDias(linha.dataFechamento, cfg.calendario.diasCreditoAposFechamento)
+      : null;
+    let id;
+    if (linha.tipo === 'retida') id = venda.id + ':retida:1';
+    else if (linha.tipo === 'incentivo' && linha.parcelaCliente === cfg.faixas[cfg.faixaAtual].parcelaIncentivo) id = venda.id + ':incentivo:1';
+    else if (linha.tipo === 'comissao') id = venda.id + ':comissao:' + linha.parcelaCliente;
+    else id = venda.id + ':historico:' + linha.tipo + ':' + linha.parcelaCliente + ':' + linha.valor;
+    const recebido = {
+      id, vendaId: venda.id, cliente: venda.cliente, tipo: linha.tipo,
+      indice: linha.parcelaCliente, parcelaCliente: linha.parcelaCliente,
+      data, valor: linha.valor, status: 'recebida', origemHistorico: linha.origem,
+    };
+    if (indicePorId.has(id)) {
+      const atual = resultado[indicePorId.get(id)];
+      if (atual.status === 'recebida' && atual.valor === linha.valor && atual.origemHistorico) { duplicados += 1; continue; }
+      resultado[indicePorId.get(id)] = { ...atual, ...recebido, data: data || atual.data };
+    } else {
+      indicePorId.set(id, resultado.length);
+      resultado.push(recebido);
+    }
+    aplicados += 1;
+  }
+  return { recebimentos: resultado, aplicados, semVenda, duplicados };
+}
+
+// --- Painel de previsibilidade ---
+function resumoPainel(recebimentos, hojeISO) {
+  const hoje = hojeISO || new Date().toISOString().slice(0, 10);
+  const mesAtual = hoje.slice(0, 7);
+  const proximosMeses = [0, 1, 2].map((offset) => dataRecebimento(hoje, offset, 1).slice(0, 7));
+  const abertos = (recebimentos || []).filter((r) => r.status === 'prevista' || r.status === 'a-receber');
+  const soma = (lista) => arredondar(lista.reduce((t, r) => t + Number(r.valor || 0), 0));
+  const porTipo = (lista) => ({
+    comissao: soma(lista.filter((r) => r.tipo === 'comissao')),
+    incentivo: soma(lista.filter((r) => r.tipo === 'incentivo')),
+    retida: soma(lista.filter((r) => r.tipo === 'retida')),
+    bonus: soma(lista.filter((r) => r.tipo === 'bonus')),
+  });
+  const detalheMes = (mes) => {
+    const lista = abertos.filter((r) => r.data && r.data.slice(0, 7) === mes);
+    return { mes, total: soma(lista), ...porTipo(lista) };
+  };
+  const recebidos = (recebimentos || []).filter((r) => r.status === 'recebida');
+  return {
+    mesAtual: detalheMes(mesAtual),
+    proximos3Meses: proximosMeses.map(detalheMes),
+    totalRetido: soma((recebimentos || []).filter((r) => r.status === 'retida')),
+    totalRecebido: soma(recebidos),
+    recebidoPorTipo: porTipo(recebidos),
+    totalAReceber: soma(abertos),
+    aReceberPorTipo: porTipo(abertos),
+    proximosRecebimentos: abertos.slice().sort((a, b) => String(a.data).localeCompare(String(b.data))).slice(0, 30),
+  };
+}
+
+module.exports = {
+  REGRAS, FAIXAS, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
+  normalizarVenda, gerarAgenda, regenerarAgenda, recalcularRecebimentos,
+  trocarFaixa, atualizarFaixa, chaveDedupe,
+  parseCSV, vendasDaBaseServopa, historicoDaServopa, aplicarHistoricoServopa, resumoPainel, dataRecebimento, proximaDataRecebimento,
+  dataPagamentoCliente, dataCreditoComissao, dataCreditoIncentivo,
+};

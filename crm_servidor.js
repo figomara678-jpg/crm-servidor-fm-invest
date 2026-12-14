@@ -37,6 +37,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { criarRobo } = require('./robo');
+const comissoes = require('./comissoes');
 
 const PORT = Number(process.env.PORT || 3000);
 const CRM_API_KEY = process.env.CRM_API_KEY || '';
@@ -98,6 +99,7 @@ function defaultState() {
     leads: [],
     msgs: {},
     seq: 1000,
+    comissoes: { vendas: [], recebimentos: [], config: comissoes.normalizarConfigComissoes() },
     config: { backend: '', apiKey: '', autoSync: false, intervalo: 30, waAtivo: false, etapaEntrada: 'entrada' },
   };
 }
@@ -109,6 +111,24 @@ try {
     if (Array.isArray(s.leads)) state.leads = s.leads;
     if (s.msgs && typeof s.msgs === 'object' && !Array.isArray(s.msgs)) state.msgs = s.msgs;
     if (typeof s.seq === 'number') state.seq = s.seq;
+    if (s.comissoes && typeof s.comissoes === 'object') {
+      const configAnterior = s.comissoes.config || {};
+      state.comissoes = {
+        vendas: Array.isArray(s.comissoes.vendas) ? s.comissoes.vendas : [],
+        recebimentos: Array.isArray(s.comissoes.recebimentos) ? s.comissoes.recebimentos : [],
+        config: comissoes.normalizarConfigComissoes(configAnterior),
+      };
+      // Migração única para a tabela Musado: recalcula não recebidos e
+      // preserva o histórico já recebido.
+      if (configAnterior.versaoRegras !== state.comissoes.config.versaoRegras && state.comissoes.vendas.length) {
+        const r = comissoes.recalcularRecebimentos(
+          state.comissoes.vendas, state.comissoes.recebimentos, state.comissoes.config);
+        state.comissoes.vendas = r.vendas;
+        state.comissoes.recebimentos = r.recebimentos;
+        state.comissoes.config = r.config;
+        persistState();
+      }
+    }
     if (s.config && typeof s.config === 'object') state.config = { ...defaultState().config, ...s.config };
   }
 } catch { state = defaultState(); }
@@ -273,7 +293,7 @@ function publicConfig() {
   return rest;
 }
 function publicState() {
-  return { etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, config: publicConfig() };
+  return { etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, comissoes: state.comissoes, config: publicConfig() };
 }
 
 // ---------- Meta / WhatsApp ----------
@@ -565,7 +585,7 @@ const server = http.createServer(async (req, res) => {
   // --- Backup (exige sessão) ---
   if (p === '/api/backup' && req.method === 'GET') {
     if (!requireSession(req, res)) return;
-    return send(res, 200, { versao: 1, exportado: nowISO(), etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, config: publicConfig() });
+    return send(res, 200, { versao: 2, exportado: nowISO(), etapas: state.etapas, leads: state.leads, msgs: state.msgs, seq: state.seq, comissoes: state.comissoes, config: publicConfig() });
   }
   if (p === '/api/backup' && req.method === 'POST') {
     if (!requireSession(req, res)) return;
@@ -577,6 +597,13 @@ const server = http.createServer(async (req, res) => {
     state.leads = b.leads;
     state.msgs = (b.msgs && typeof b.msgs === 'object') ? b.msgs : {};
     if (typeof b.seq === 'number') state.seq = b.seq;
+    if (b.comissoes && typeof b.comissoes === 'object') {
+      state.comissoes = {
+        vendas: Array.isArray(b.comissoes.vendas) ? b.comissoes.vendas : [],
+        recebimentos: Array.isArray(b.comissoes.recebimentos) ? b.comissoes.recebimentos : [],
+        config: comissoes.normalizarConfigComissoes(b.comissoes.config),
+      };
+    }
     if (b.config && typeof b.config === 'object') {
       const { apiKey, ...cfg } = b.config; // apiKey do backup é ignorada
       state.config = { ...defaultState().config, ...cfg };
@@ -632,6 +659,108 @@ const server = http.createServer(async (req, res) => {
     persistQueue();
     const r = await sincronizarFila();
     return send(res, 200, { ok: true, leads: r.leads });
+  }
+
+
+  // --- Comissões (exige sessão) ---
+  if (p === '/api/comissoes' && req.method === 'GET') {
+    if (!requireSession(req, res)) return;
+    state.comissoes.config = comissoes.normalizarConfigComissoes(state.comissoes.config);
+    return send(res, 200, { ok: true, vendas: state.comissoes.vendas, recebimentos: state.comissoes.recebimentos, config: state.comissoes.config, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+  }
+  if (p === '/api/comissoes/venda' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    const idGen = () => 'venda-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    state.comissoes.config = comissoes.normalizarConfigComissoes(state.comissoes.config);
+    const venda = comissoes.normalizarVenda(b.venda || b, idGen, state.comissoes.config.faixaAtual);
+    if (!venda.cliente || !venda.dataVenda || !(venda.credito > 0)) {
+      return send(res, 400, { ok: false, erro: 'cliente, data da venda e valor do crédito são obrigatórios' });
+    }
+    const idx = state.comissoes.vendas.findIndex((v) => v.id === venda.id);
+    const atuais = state.comissoes.recebimentos.filter((r) => r.vendaId === venda.id);
+    const agenda = comissoes.regenerarAgenda(venda, atuais, undefined, state.comissoes.config);
+    if (idx >= 0) state.comissoes.vendas[idx] = venda; else state.comissoes.vendas.push(venda);
+    state.comissoes.recebimentos = state.comissoes.recebimentos.filter((r) => r.vendaId !== venda.id).concat(agenda);
+    persistState();
+    return send(res, 200, { ok: true, venda, recebimentos: agenda, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+  }
+  if (p === '/api/comissoes/venda/excluir' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    state.comissoes.vendas = state.comissoes.vendas.filter((v) => v.id !== b.id);
+    state.comissoes.recebimentos = state.comissoes.recebimentos.filter((r) => r.vendaId !== b.id);
+    persistState();
+    return send(res, 200, { ok: true, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+  }
+  if (p === '/api/comissoes/recebimento' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    const r = state.comissoes.recebimentos.find((x) => x.id === b.id);
+    if (!r) return send(res, 404, { ok: false, erro: 'recebimento não encontrado' });
+    if (b.recebido) { r.status = 'recebida'; r.recebidoEm = nowISO(); }
+    else {
+      delete r.recebidoEm;
+      r.status = r.tipo === 'retida' && !r.data ? 'retida' : (r.data && r.data <= new Date().toISOString().slice(0, 10) ? 'a-receber' : 'prevista');
+    }
+    persistState();
+    return send(res, 200, { ok: true, recebimento: r, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+  }
+  if (p === '/api/comissoes/faixa' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    try {
+      const r = comissoes.trocarFaixa(state.comissoes.config, b.faixa, state.comissoes.vendas, state.comissoes.recebimentos);
+      state.comissoes.config = r.config;
+      state.comissoes.vendas = r.vendas;
+      state.comissoes.recebimentos = r.recebimentos;
+      persistState();
+      return send(res, 200, { ok: true, config: state.comissoes.config, recalculados: r.recalculados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    } catch (e) { return send(res, 400, { ok: false, erro: e.message }); }
+  }
+  if (p === '/api/comissoes/faixa/config' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    try {
+      const r = comissoes.atualizarFaixa(state.comissoes.config, b.faixa, b, state.comissoes.vendas, state.comissoes.recebimentos);
+      state.comissoes.config = r.config;
+      state.comissoes.vendas = r.vendas;
+      state.comissoes.recebimentos = r.recebimentos;
+      persistState();
+      return send(res, 200, { ok: true, config: state.comissoes.config, recalculados: r.recalculados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+    } catch (e) { return send(res, 400, { ok: false, erro: e.message }); }
+  }
+  if (p === '/api/comissoes/importar' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    if (!b.csv || typeof b.csv !== 'string') return send(res, 400, { ok: false, erro: 'csv é obrigatório' });
+    const idGen = () => 'venda-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    state.comissoes.config = comissoes.normalizarConfigComissoes(state.comissoes.config);
+    const novas = comissoes.vendasDaBaseServopa(b.csv, idGen, state.comissoes.config.faixaAtual);
+    const existentes = new Set(state.comissoes.vendas.map((v) => comissoes.chaveDedupe(v)).filter(Boolean));
+    let add = 0; let skip = 0;
+    for (const venda of novas) {
+      const chave = comissoes.chaveDedupe(venda);
+      if (chave && existentes.has(chave)) { skip += 1; continue; }
+      if (chave) existentes.add(chave);
+      state.comissoes.vendas.push(venda);
+      state.comissoes.recebimentos.push(...comissoes.gerarAgenda(venda, undefined, state.comissoes.config));
+      add += 1;
+    }
+    if (add) persistState();
+    return send(res, 200, { ok: true, add, skip, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
+  }
+
+  if (p === '/api/comissoes/importar-historico' && req.method === 'POST') {
+    if (!requireSession(req, res)) return;
+    const b = await readBody(req);
+    const csvs = Array.isArray(b.csvs) ? b.csvs.filter((c) => typeof c === 'string') : (typeof b.csv === 'string' ? [b.csv] : []);
+    if (!csvs.length) return send(res, 400, { ok: false, erro: 'csv ou csvs é obrigatório' });
+    state.comissoes.config = comissoes.normalizarConfigComissoes(state.comissoes.config);
+    const r = comissoes.aplicarHistoricoServopa(state.comissoes.vendas, state.comissoes.recebimentos, csvs, state.comissoes.config);
+    state.comissoes.recebimentos = r.recebimentos;
+    if (r.aplicados) persistState();
+    return send(res, 200, { ok: true, aplicados: r.aplicados, semVenda: r.semVenda, duplicados: r.duplicados, resumo: comissoes.resumoPainel(state.comissoes.recebimentos) });
   }
 
   // --- Robô de atendimento por WhatsApp (exige sessão) ---
