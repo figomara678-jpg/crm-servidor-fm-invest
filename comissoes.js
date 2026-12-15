@@ -75,11 +75,14 @@ const CALENDARIO_OFICIAL = {
     12: { quinzena: 9, mensal: 21 },
   },
 };
-const VERSAO_REGRAS = 'calendario-oficial-2026-incentivo-4a-2026-12-14';
-const VERSAO_REGRAS_ANTERIOR = 'musado-imovel-sem-2a-incentivo-4a-2026-12-14';
+const VERSAO_REGRAS = 'calendario-oficial-2026-pravato-11-09-2026-12-15';
+const VERSAO_REGRAS_ANTERIOR = 'calendario-oficial-2026-antigos-recebidos-2026-12-15';
 const VERSOES_REGRAS_INCENTIVO_4A = [
   VERSAO_REGRAS,
   VERSAO_REGRAS_ANTERIOR,
+  'calendario-oficial-2026-incentivo-4a-sem-duplicar-2026-12-15',
+  'calendario-oficial-2026-incentivo-4a-2026-12-14',
+  'musado-imovel-sem-2a-incentivo-4a-2026-12-14',
   'musado-incentivo-4a-2026-12-14',
 ];
 
@@ -332,8 +335,10 @@ function normalizarVenda(v, idGen, faixaAtual) {
 }
 
 // Gera a agenda completa de recebimentos de uma venda.
-// Status: recebida (parcela do cliente já paga), a-receber (data vencida ou
-// no mês corrente), prevista (data futura), retida (metade da reduzida
+// Status: recebida (parcela do cliente já paga e crédito vencido, ou evento
+// antigo liberado por faturamento, que Fernando confirmou em 2026-12-15 já
+// ter recebido mesmo fora dos relatórios enviados), prevista (crédito
+// futuro ou parcela do cliente ainda não paga), retida (metade da reduzida
 // aguardando faturamento), cancelada (futura de venda cancelada).
 function gerarAgenda(venda, hojeISO, config) {
   const hoje = hojeISO || new Date().toISOString().slice(0, 10);
@@ -342,11 +347,17 @@ function gerarAgenda(venda, hojeISO, config) {
   const fator = venda.tipoParcela === 'reduzida' ? REGRAS.fatorReduzida : 1;
   const tabela = tabelaDaVenda(venda);
   const agenda = [];
-  function statusPorData(data) { return data <= hoje ? 'a-receber' : 'prevista'; }
+  // Evento liberado por faturamento com crédito já vencido é recebido,
+  // mesmo se o relatório antigo não foi importado.
+  function statusPorData(data) { return data && data <= hoje ? 'recebida' : 'prevista'; }
   function statusEvento(parcelaCliente, data) {
-    if (venda.parcelasPagas >= parcelaCliente) return 'recebida';
+    // Parcela do cliente paga nao significa comissao ja creditada: se o
+    // relatorio/credito estimado ainda esta no futuro, fica prevista.
+    if (venda.parcelasPagas >= parcelaCliente) return data && data > hoje ? 'prevista' : 'recebida';
     if (venda.situacao === 'cancelado') return 'cancelada';
-    return statusPorData(data);
+    // Parcela do cliente ainda não paga não é pendência de relatório,
+    // mesmo se a data estimada já passou, como Daniele p5 sem pagamento.
+    return 'prevista';
   }
 
   for (const item of tabela) {
@@ -403,12 +414,49 @@ function gerarAgenda(venda, hojeISO, config) {
 // Regenera a agenda preservando recebimentos já marcados como recebidos.
 function regenerarAgenda(venda, recebimentosAtuais, hojeISO, config) {
   const recebidos = new Map((recebimentosAtuais || []).filter((r) => r.status === 'recebida').map((r) => [r.id, r]));
-  const nova = gerarAgenda(venda, hojeISO, config);
+  const temIncentivoHistorico = (recebimentosAtuais || []).some((r) => r.tipo === 'incentivo' && r.origemHistorico);
+  const nova = gerarAgenda(venda, hojeISO, config)
+    .filter((r) => !(temIncentivoHistorico && r.tipo === 'incentivo'));
   const idsNovos = new Set(nova.map((r) => r.id));
   const resultado = nova.map((r) => (recebidos.has(r.id) ? recebidos.get(r.id) : r));
   // Recebido que não existe mais na nova agenda continua no histórico.
   for (const [id, r] of recebidos) if (!idsNovos.has(id)) resultado.push(r);
   return resultado;
+}
+
+// Fechamento de 11/09/2026 sem relatório no sistema: Fernando confirmou em
+// 2026-12-15 que as cotas Pravato de imóvel contemplaram e ele recebeu o
+// restante. A nota Servopa única foi de R$ 26.828,11. O sistema inferia
+// R$ 18.750,13 nesse fechamento, sendo R$ 17.730,13 das retidas Pravato e
+// R$ 1.020,00 de outras comissões. O restante de R$ 8.077,98 entra como
+// histórico real recebido, distribuído pelas quatro cotas na proporção da
+// retida de cada uma, sem inventar linha de relatório e sem duplicar a
+// retida já inferida. Valores por contrato fecham o total ao centavo.
+const AJUSTE_PRAVATO_2026_09_11 = {
+  '42218I10': 973.16,
+  '42471I10': 3114.10,
+  '42916I10': 1946.32,
+  '43756I10': 2044.40,
+};
+function ajustePravatoContemplacao(venda, recebimentos, calendario) {
+  const contrato = String(venda.contrato || '').trim().toUpperCase();
+  const valor = AJUSTE_PRAVATO_2026_09_11[contrato];
+  if (!valor || venda.segmento !== 'imovel' || venda.tipoParcela !== 'reduzida') return null;
+  const id = venda.id + ':historico:retida:pravato-contemplacao-2026-09-11';
+  if ((recebimentos || []).some((r) => r.id === id)) return null;
+  const diasCredito = (calendario && calendario.diasCreditoAposFechamento) ?? REGRAS.diasCreditoAposFechamento;
+  const dataCreditoEstimado = somarDias('2026-09-11', diasCredito);
+  return {
+    id, vendaId: venda.id, cliente: venda.cliente, tipo: 'retida',
+    indice: null, parcelaCliente: null,
+    dataRelatorio: '2026-09-11', dataFechamento: '2026-09-11',
+    dataEnvioNotaFiscal: '2026-09-11', tipoRelatorio: 'quinzena',
+    relatorioOficial: true, relatorioEstimado: false, periodoRelatorio: 'manhã',
+    dataCreditoEstimado, data: dataCreditoEstimado,
+    valor, status: 'recebida',
+    origemHistorico: 'PRAVATO CONTEMPLACAO 11/09 SEM RELATORIO',
+    observacao: 'Restante das cotas Pravato contempladas, confirmado por Fernando em 2026-12-15. Sem relatório no sistema, distribuído na proporção da retida de cada cota.',
+  };
 }
 
 // Recalcula recebimentos ainda não recebidos das vendas ativas com a faixa
@@ -437,11 +485,21 @@ function recalcularRecebimentos(vendas, recebimentos, config, hojeISO) {
     // só por inferência da agenda antiga sai e é substituída pela parcela
     // 3 da regra nova. Linha do histórico importado, com origemHistorico, e
     // recebimento marcado manualmente, com recebidoEm, ficam preservados.
-    const atuais = venda.segmento === 'imovel'
-      ? atuaisOriginais.filter((r) => !(r.tipo === 'comissao' && r.parcelaCliente === 2
-        && r.status === 'recebida' && !r.origemHistorico && !r.recebidoEm))
-      : atuaisOriginais;
+    const temIncentivoHistorico = atuaisOriginais.some((r) => r.tipo === 'incentivo' && r.origemHistorico);
+    const atuais = atuaisOriginais.filter((r) => {
+      if (venda.segmento === 'imovel' && r.tipo === 'comissao' && r.parcelaCliente === 2
+        && r.status === 'recebida' && !r.origemHistorico && !r.recebidoEm) return false;
+      // Bonus incentivo real do historico (parcela 5, 8 ou 18 nas vendas
+      // antigas) ja e o incentivo recebido; a linha inferida da 4a parcela
+      // duplicava o incentivo no ja recebido.
+      if (temIncentivoHistorico && r.tipo === 'incentivo' && !r.origemHistorico && !r.recebidoEm) return false;
+      // Recebida inferida com credito no futuro volta a ser prevista.
+      if (r.status === 'recebida' && !r.origemHistorico && !r.recebidoEm && r.data && hojeISO && r.data > hojeISO) return false;
+      return true;
+    });
     const agenda = regenerarAgenda(venda, atuais, hojeISO, cfg);
+    const ajustePravato = ajustePravatoContemplacao(venda, agenda, cfg.calendario);
+    if (ajustePravato) agenda.push(ajustePravato);
     const antigos = new Map(atuaisOriginais.map((r) => [r.id, r]));
     for (const r of agenda) {
       if (r.status === 'recebida') continue;
@@ -574,7 +632,9 @@ function vendasDaBaseServopa(textoCSV, idGen, faixaAtual) {
 function historicoDaServopa(textosCSV) {
   const vistos = new Set();
   const linhas = [];
-  for (const texto of textosCSV || []) {
+  for (const entrada of textosCSV || []) {
+    const texto = typeof entrada === 'string' ? entrada : entrada && entrada.texto;
+    const dataArquivo = entrada && typeof entrada === 'object' ? String(entrada.dataFechamento || '') : '';
     for (const r of parseCSV(texto)) {
       let linha = null;
       if (r['VLR COMISSAO'] !== undefined) {
@@ -593,7 +653,7 @@ function historicoDaServopa(textosCSV) {
           contrato: String(r.CONTRATO || '').trim().toUpperCase(),
           tipo: 'incentivo',
           parcelaCliente: parseInt(r.PARCELA, 10) || null,
-          dataFechamento: '',
+          dataFechamento: dataArquivo,
           valor: parseMoeda(r['VLR. BONUS']),
           origem: 'BONUS INCENTIVO',
         };
@@ -663,7 +723,10 @@ function aplicarHistoricoServopa(vendas, recebimentos, textosCSV, config) {
     }
     aplicados += 1;
   }
-  return { recebimentos: resultado, aplicados, semVenda, duplicados };
+  const vendasComBonus = new Set(resultado.filter((r) => r.tipo === 'incentivo' && r.origemHistorico).map((r) => r.vendaId));
+  const limpo = resultado.filter((r) => !(vendasComBonus.has(r.vendaId)
+    && r.tipo === 'incentivo' && !r.origemHistorico && !r.recebidoEm));
+  return { recebimentos: limpo, aplicados, semVenda, duplicados };
 }
 
 // Data do relatório que gerou o crédito estimado do recebimento. Agenda nova
@@ -890,9 +953,11 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
     const noMes = (r) => r.data && r.data.slice(0, 7) === mes;
     const pendenciaAntiga = (r) => {
       const relatorio = r.dataRelatorio || r.dataFechamento || null;
-      return r.data < hoje || (r.status === 'a-receber' && relatorio && relatorio < hoje);
+      return r.status === 'a-receber' && (r.data < hoje || (relatorio && relatorio < hoje));
     };
-    const lista = abertos.filter((r) => noMes(r) && !pendenciaAntiga(r));
+    // Prevista vencida de parcela do cliente nao paga fica fora do total do
+    // mes e da pendencia de relatorio, aguardando o pagamento do cliente.
+    const lista = abertos.filter((r) => noMes(r) && !pendenciaAntiga(r) && r.data >= hoje);
     const pendencias = abertos.filter((r) => noMes(r) && pendenciaAntiga(r));
     const creditados = (recebimentos || []).filter((r) => r.status === 'recebida' && noMes(r));
     return {
@@ -924,7 +989,7 @@ function resumoPainel(recebimentos, hojeISO, vendas, config) {
 
 module.exports = {
   REGRAS, FAIXAS, CALENDARIO_OFICIAL, VERSAO_REGRAS, VERSAO_REGRAS_ANTERIOR, normalizarConfigComissoes, regrasDaFaixa, tabelaDaVenda,
-  normalizarVenda, gerarAgenda, regenerarAgenda, recalcularRecebimentos,
+  normalizarVenda, gerarAgenda, regenerarAgenda, recalcularRecebimentos, ajustePravatoContemplacao,
   trocarFaixa, atualizarFaixa, chaveDedupe,
   parseCSV, vendasDaBaseServopa, historicoDaServopa, aplicarHistoricoServopa, resumoPainel, agruparFechamentos, dataFechamentoRecebimento, dataRecebimento, proximaDataRecebimento,
   dataPagamentoCliente, dataCreditoComissao, dataCreditoIncentivo,
